@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddSingleton<IStorageService, LocalStorageService>();
 
         services.AddScoped<ReviewOperationsService>();
+        services.AddScoped<OrderOperationsService>();
 
         services.AddScoped<IReviewService, ReviewService>();
         services.AddScoped<ITagService, TagService>();
@@ -24,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IAddressService, AddressService>();
         services.AddScoped<IBookService, BookService>();
         services.AddScoped<ICartService, CartService>();
+        services.AddScoped<IOrderService, OrderService>();
 
         services.AddScoped<IReviewManagementService, ReviewManagementService>();
         services.AddScoped<ITagManagementService, TagManagementService>();
@@ -33,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<IPublisherManagementService, PublisherManagementService>();
         services.AddScoped<IAccountManagementService, AccountManagementService>();
         services.AddScoped<IBookManagementService, BookManagementService>();
+        services.AddScoped<IOrderManagementService, OrderManagementService>();
 
         return services;
     }
