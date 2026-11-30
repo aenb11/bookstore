@@ -6,12 +6,12 @@ public enum OrderStatus
 {
     Pending,
     Confirmed,
-    Shipped,
+    Shipping,
     Delivered,
     Cancelled,
 }
 
-public enum PaymendMethod
+public enum PaymentMethod
 {
     CashOnDelivery,
     CreditCard,
@@ -39,7 +39,7 @@ public class Order : IAuditableEntity
 
     public required int ShippingFee { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
-    public PaymendMethod PaymentMethod { get; set; } = PaymendMethod.CashOnDelivery;
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.CashOnDelivery;
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
 
     public DateTimeOffset CreatedAt { get; set; }

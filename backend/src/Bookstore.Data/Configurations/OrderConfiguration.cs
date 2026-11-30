@@ -28,7 +28,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             o.HasCheckConstraint("ck_orders_status", SqlHelper.EnumIn<OrderStatus>("status"));
             o.HasCheckConstraint(
                 "ck_orders_payment_method",
-                SqlHelper.EnumIn<PaymendMethod>("payment_method")
+                SqlHelper.EnumIn<PaymentMethod>("payment_method")
             );
             o.HasCheckConstraint(
                 "ck_orders_payment_status",
