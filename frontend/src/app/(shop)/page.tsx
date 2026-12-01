@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import {
   Atom,
   BookHeart,
@@ -16,7 +17,9 @@ import { BookCover } from "@/components/book/book-cover";
 import { type Banner, BannerCarousel } from "@/components/shop/home/banner-carousel";
 import { FlashSale } from "@/components/shop/home/flash-sale";
 import { Ranking } from "@/components/shop/home/ranking";
-import { books, categories } from "@/lib/mock-data";
+import { getHomepageBooks } from "@/lib/api/books";
+import { categories } from "@/lib/mock-data";
+import type { StorefrontBook } from "@/lib/types";
 
 const categoryIcons: Record<string, LucideIcon> = {
   c1: BookHeart,
@@ -29,47 +32,68 @@ const categoryIcons: Record<string, LucideIcon> = {
   c8: Brain,
 };
 
-const bySlug = (slug: string) => books.find((book) => book.slug === slug)!;
-
 export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="container-page py-16 text-center text-sm text-muted-foreground" role="status">
+          Đang tải sách...
+        </div>
+      }
+    >
+      <HomepageBooks />
+    </Suspense>
+  );
+}
+
+async function HomepageBooks() {
+  const books = await getHomepageBooks();
   const bestsellers = [...books].sort((a, b) => b.soldCount - a.soldCount);
   const onSale = books.filter((book) => book.originalPrice).slice(0, 6);
+  const categoryBooks = new Map<string, StorefrontBook[]>();
+
+  for (const book of books) {
+    const group = categoryBooks.get(book.categoryId) ?? [];
+    group.push(book);
+    categoryBooks.set(book.categoryId, group);
+  }
+
+  const rankingGroups = [...categoryBooks.values()]
+    .map((group) => ({
+      category: {
+        id: group[0].categoryId,
+        slug: group[0].categoryId,
+        name: group[0].categoryName,
+        description: "",
+      },
+      books: [...group].sort((a, b) => b.soldCount - a.soldCount).slice(0, 5),
+    }))
+    .sort((a, b) => (b.books[0]?.soldCount ?? 0) - (a.books[0]?.soldCount ?? 0))
+    .slice(0, 4);
 
   const banners: Banner[] = [
     {
-      title: "Tháng 10 rộn ràng — giảm đến 25%",
-      subtitle: "Hàng nghìn đầu sách văn học, kỹ năng đang giảm giá.",
-      href: "/books?sale=1",
+      title: "Sách bán chạy",
+      subtitle: "Những cuốn sách được độc giả lựa chọn nhiều nhất.",
+      href: "/books",
       className: "bg-primary text-primary-foreground",
-      books: [bySlug("nha-gia-kim"), bySlug("dac-nhan-tam"), bySlug("tu-tot-den-vi-dai")],
+      books: bestsellers.slice(0, 3),
     },
     {
-      title: "Nguyễn Nhật Ánh — tuyển tập",
-      subtitle: "Những trang sách tuổi thơ, nay có ấn bản mới.",
-      href: "/books?q=Nguy%E1%BB%85n%20Nh%E1%BA%ADt%20%C3%81nh",
+      title: "Ưu đãi đang chờ bạn",
+      subtitle: "Khám phá các đầu sách đang có giá tốt.",
+      href: "/books?sale=1",
       className: "bg-[oklch(0.32_0.06_255)] text-white",
-      books: [bySlug("mat-biec"), bySlug("toi-thay-hoa-vang-tren-co-xanh"), bySlug("hoang-tu-be")],
+      books: onSale.slice(0, 3),
     },
     {
-      title: "Sách thiếu nhi đồng giá từ 25K",
-      subtitle: "Truyện tranh, cổ tích và sách tô màu cho bé.",
-      href: "/books?category=thieu-nhi",
+      title: "Được độc giả yêu thích",
+      subtitle: "Khám phá thêm những cuốn sách được quan tâm.",
+      href: "/books",
       className: "bg-[oklch(0.86_0.12_85)] text-foreground",
-      books: [bySlug("doraemon-tap-1"), bySlug("de-men-phieu-luu-ky"), bySlug("hoang-tu-be")],
+      books: books.slice(0, 3),
     },
-  ];
-
-  const rankingGroups = ["c1", "c2", "c3", "c4"].map((id) => ({
-    category: categories.find((c) => c.id === id)!,
-    books: bestsellers.filter((book) => book.categoryId === id).slice(0, 5),
-  }));
-  // Pad short categories with overall bestsellers so every tab shows 5 rows.
-  for (const group of rankingGroups) {
-    for (const book of bestsellers) {
-      if (group.books.length >= 5) break;
-      if (!group.books.includes(book)) group.books.push(book);
-    }
-  }
+  ].filter((banner) => banner.books.length > 0);
 
   return (
     <div className="container-page space-y-4 py-4">
@@ -86,7 +110,7 @@ export default function HomePage() {
                     href={`/books?category=${category.slug}`}
                     className="flex items-center gap-3 px-4 py-1.5 text-sm hover:bg-muted hover:text-primary"
                   >
-                    <Icon className="size-4 text-muted-foreground" />
+                    {Icon && <Icon className="size-4 text-muted-foreground" />}
                     {category.name}
                   </Link>
                 </li>
@@ -94,23 +118,33 @@ export default function HomePage() {
             })}
           </ul>
         </nav>
-        <BannerCarousel banners={banners} />
-        <div className="hidden grid-rows-2 gap-4 lg:grid">
-          <SideBanner
-            href="/books?category=kinh-te"
-            title="Sách kinh tế"
-            note="Mua 2 giảm thêm 10%"
-            className="bg-[oklch(0.93_0.04_160)]"
-            book={bySlug("cha-giau-cha-ngheo")}
-          />
-          <SideBanner
-            href="/register"
-            title="Thành viên mới"
-            note="Nhận mã giảm 50K"
-            className="bg-secondary"
-            book={bySlug("thoi-quen-nguyen-tu")}
-          />
-        </div>
+        {banners.length > 0 ? (
+          <BannerCarousel banners={banners} />
+        ) : (
+          <div className="grid min-h-56 place-items-center rounded-xl bg-card text-sm text-muted-foreground lg:h-full">
+            Chưa có sách để hiển thị.
+          </div>
+        )}
+        {bestsellers.length > 0 && (
+          <div className="hidden grid-rows-2 gap-4 lg:grid">
+            <SideBanner
+              href={`/books/${bestsellers[0].slug}`}
+              title="Sách nổi bật"
+              note="Được độc giả yêu thích"
+              className="bg-[oklch(0.93_0.04_160)]"
+              book={bestsellers[0]}
+            />
+            {bestsellers[1] && (
+              <SideBanner
+                href={`/books/${bestsellers[1].slug}`}
+                title="Thành viên mới"
+                note="Khám phá sách dành cho bạn"
+                className="bg-secondary"
+                book={bestsellers[1]}
+              />
+            )}
+          </div>
+        )}
       </section>
 
       {/* Quick categories (mobile & tablet) */}
@@ -122,7 +156,7 @@ export default function HomePage() {
               <li key={category.id}>
                 <Link href={`/books?category=${category.slug}`} className="flex flex-col items-center gap-1.5 text-center">
                   <span className="grid size-11 place-items-center rounded-full bg-secondary text-secondary-foreground">
-                    <Icon className="size-5" />
+                    {Icon && <Icon className="size-5" />}
                   </span>
                   <span className="text-xs leading-tight">{category.name}</span>
                 </Link>
@@ -132,9 +166,9 @@ export default function HomePage() {
         </ul>
       </nav>
 
-      <FlashSale books={onSale} />
+      {onSale.length > 0 && <FlashSale books={onSale} />}
 
-      <Ranking groups={rankingGroups} />
+      {rankingGroups.length > 0 && <Ranking groups={rankingGroups} />}
 
       <section aria-labelledby="suggest-heading">
         <div className="flex items-center justify-between rounded-t-xl border-b bg-card px-4 py-3">
@@ -145,11 +179,17 @@ export default function HomePage() {
             Xem tất cả <ChevronRight className="size-4" />
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-2 pt-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {books.slice(0, 18).map((book) => (
-            <BookCard key={book.id} book={book} />
-          ))}
-        </div>
+        {books.length > 0 ? (
+          <div className="grid grid-cols-2 gap-2 pt-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {books.slice(0, 18).map((book) => (
+              <BookCard key={book.id} book={book} />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-b-xl bg-card py-12 text-center text-sm text-muted-foreground">
+            Chưa có sách để hiển thị.
+          </p>
+        )}
         <div className="flex justify-center pt-4">
           <Link
             href="/books"
@@ -174,7 +214,7 @@ function SideBanner({
   title: string;
   note: string;
   className: string;
-  book: (typeof books)[number];
+  book: StorefrontBook;
 }) {
   return (
     <Link href={href} className={`flex items-center justify-between gap-3 overflow-hidden rounded-xl px-5 ${className}`}>

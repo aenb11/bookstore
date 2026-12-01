@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BookCover } from "@/components/book/book-cover";
-import type { Book } from "@/lib/types";
+import type { StorefrontBook } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export type Banner = {
@@ -12,7 +12,7 @@ export type Banner = {
   subtitle: string;
   href: string;
   className: string;
-  books: Book[];
+  books: StorefrontBook[];
 };
 
 export function BannerCarousel({ banners }: { banners: Banner[] }) {

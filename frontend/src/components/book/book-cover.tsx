@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { Book } from "@/lib/types";
 
@@ -20,7 +21,7 @@ function hash(text: string) {
 }
 
 type BookCoverProps = {
-  book: Pick<Book, "id" | "title" | "author">;
+  book: Pick<Book, "id" | "title" | "author" | "thumbnailUrl">;
   /** `xs` drops the text entirely for thumbnail-sized slots. */
   size?: "xs" | "sm" | "md" | "lg";
   className?: string;
@@ -31,6 +32,7 @@ export function BookCover({ book, size = "md", className }: BookCoverProps) {
   const seed = hash(book.id + book.title);
   const [bg, shape, ink] = palettes[seed % palettes.length];
   const pattern = seed % 3;
+  const imageUrl = book.thumbnailUrl;
 
   return (
     <div
@@ -41,41 +43,47 @@ export function BookCover({ book, size = "md", className }: BookCoverProps) {
         (size === "sm" || size === "xs") && "rounded-sm",
         className,
       )}
-      style={{ background: bg, color: ink }}
+      style={imageUrl ? undefined : { background: bg, color: ink }}
     >
-      <svg aria-hidden viewBox="0 0 100 150" className="absolute inset-0 size-full" preserveAspectRatio="none">
-        {pattern === 0 && <circle cx="80" cy="125" r="42" fill={shape} />}
-        {pattern === 1 && <rect x="0" y="100" width="100" height="50" fill={shape} />}
-        {pattern === 2 && <line x1="12" y1="112" x2="88" y2="112" stroke={ink} strokeOpacity="0.4" strokeWidth="0.6" />}
-      </svg>
-      <div
-        className={cn(
-          "relative flex h-full flex-col justify-between p-[11%]",
-          size === "sm" && "p-[9%]",
-          size === "xs" && "hidden",
-        )}
-      >
-        <p
-          className={cn(
-            "font-heading leading-tight font-bold text-balance",
-            size === "sm" && "text-[0.6rem]",
-            size === "md" && "text-base sm:text-lg",
-            size === "lg" && "text-3xl sm:text-4xl",
-          )}
-        >
-          {book.title}
-        </p>
-        <p
-          className={cn(
-            "tracking-wide uppercase opacity-75",
-            size === "sm" && "hidden",
-            size === "md" && "text-[0.6rem]",
-            size === "lg" && "text-xs",
-          )}
-        >
-          {book.author}
-        </p>
-      </div>
+      {imageUrl ? (
+        <Image src={imageUrl} alt="" fill sizes="(max-width: 768px) 50vw, 200px" unoptimized className="object-cover" />
+      ) : (
+        <>
+          <svg aria-hidden viewBox="0 0 100 150" className="absolute inset-0 size-full" preserveAspectRatio="none">
+            {pattern === 0 && <circle cx="80" cy="125" r="42" fill={shape} />}
+            {pattern === 1 && <rect x="0" y="100" width="100" height="50" fill={shape} />}
+            {pattern === 2 && <line x1="12" y1="112" x2="88" y2="112" stroke={ink} strokeOpacity="0.4" strokeWidth="0.6" />}
+          </svg>
+          <div
+            className={cn(
+              "relative flex h-full flex-col justify-between p-[11%]",
+              size === "sm" && "p-[9%]",
+              size === "xs" && "hidden",
+            )}
+          >
+            <p
+              className={cn(
+                "font-heading leading-tight font-bold text-balance",
+                size === "sm" && "text-[0.6rem]",
+                size === "md" && "text-base sm:text-lg",
+                size === "lg" && "text-3xl sm:text-4xl",
+              )}
+            >
+              {book.title}
+            </p>
+            <p
+              className={cn(
+                "tracking-wide uppercase opacity-75",
+                size === "sm" && "hidden",
+                size === "md" && "text-[0.6rem]",
+                size === "lg" && "text-xs",
+              )}
+            >
+              {book.author}
+            </p>
+          </div>
+        </>
+      )}
     </div>
   );
 }

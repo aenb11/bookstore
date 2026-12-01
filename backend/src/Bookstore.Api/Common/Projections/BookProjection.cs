@@ -13,6 +13,15 @@ public static class BookProjection
             ThumbnailUrl =
                 b.Images.OrderBy(i => i.SortOrder).Select(i => i.ImageKey).FirstOrDefault() ?? "",
             Title = b.Title,
+            CategoryId = b.Category.Id,
+            CategoryName = b.Category.Name,
+            AuthorName =
+                b.BookAuthors.OrderBy(ba => ba.Role)
+                    .Select(ba => ba.Author.FullName)
+                    .FirstOrDefault()
+                ?? "Không rõ tác giả",
+            PublisherName = b.Publisher.Name,
+            Description = b.Description,
             ListPrice = b.ListPrice,
             SalePrice = b.SalePrice,
             StockQuantity = b.StockQuantity,

@@ -19,7 +19,10 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate } from "@/lib/format";
+import { getBookDetail } from "@/lib/api/books";
+import { getBookReviews } from "@/lib/api/reviews";
 import { LOW_STOCK_THRESHOLD, books, getBookBySlug, getCategory, reviews } from "@/lib/mock-data";
+import type { Book, Category } from "@/lib/types";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -28,16 +31,41 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const book = getBookBySlug((await params).slug);
+  const { slug } = await params;
+  if (/^\d+$/.test(slug)) {
+    const apiBook = await getBookDetail(Number(slug));
+    return apiBook
+      ? { title: apiBook.title, description: apiBook.description?.slice(0, 155) }
+      : {};
+  }
+
+  const book = getBookBySlug(slug);
   return book ? { title: book.title, description: book.description.slice(0, 155) } : {};
 }
 
 export default async function BookDetailPage({ params }: Props) {
-  const book = getBookBySlug((await params).slug);
+  const { slug } = await params;
+  const databaseId = /^\d+$/.test(slug) ? Number(slug) : null;
+  const apiBook = databaseId ? await getBookDetail(databaseId) : null;
+  if (databaseId && !apiBook) notFound();
+
+  const book = apiBook ? toBook(apiBook) : getBookBySlug(slug);
   if (!book) notFound();
 
-  const category = getCategory(book.categoryId)!;
-  const related = books.filter((b) => b.categoryId === book.categoryId && b.id !== book.id).slice(0, 5);
+  const category: Category =
+    apiBook
+      ? {
+          id: String(apiBook.category.id),
+          slug: "",
+          name: apiBook.category.name,
+          description: "",
+        }
+      : getCategory(book.categoryId)!;
+  const related = apiBook
+    ? []
+    : books.filter((b) => b.categoryId === book.categoryId && b.id !== book.id).slice(0, 5);
+  const bookReviews = apiBook ? await getBookReviews(apiBook.id) : reviews;
+  const categoryHref = category.slug ? `/books?category=${category.slug}` : "/books";
   const details = [
     ["Tác giả", book.author],
     ...(book.translator ? [["Dịch giả", book.translator]] : []),
@@ -60,7 +88,7 @@ export default async function BookDetailPage({ params }: Props) {
           <BreadcrumbSeparator />
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href={`/books?category=${category.slug}`}>{category.name}</Link>
+              <Link href={categoryHref}>{category.name}</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
@@ -78,7 +106,7 @@ export default async function BookDetailPage({ params }: Props) {
         <div className="space-y-6">
           <div className="space-y-3">
             <Link
-              href={`/books?category=${category.slug}`}
+              href={categoryHref}
               className="text-sm font-semibold tracking-wider text-primary uppercase hover:underline"
             >
               {category.name}
@@ -130,7 +158,7 @@ export default async function BookDetailPage({ params }: Props) {
             <TabsList>
               <TabsTrigger value="description">Mô tả</TabsTrigger>
               <TabsTrigger value="details">Thông tin chi tiết</TabsTrigger>
-              <TabsTrigger value="reviews">Đánh giá ({reviews.length})</TabsTrigger>
+              <TabsTrigger value="reviews">Đánh giá ({bookReviews.length})</TabsTrigger>
             </TabsList>
             <TabsContent value="description" className="pt-4">
               <p className="max-w-prose leading-relaxed text-pretty">{book.description}</p>
@@ -146,7 +174,7 @@ export default async function BookDetailPage({ params }: Props) {
               </dl>
             </TabsContent>
             <TabsContent value="reviews" className="space-y-5 pt-4">
-              {reviews.map((review) => (
+              {bookReviews.map((review) => (
                 <article key={review.id} className="flex gap-3">
                   <Avatar>
                     <AvatarFallback>{review.author.charAt(0)}</AvatarFallback>
@@ -182,4 +210,29 @@ export default async function BookDetailPage({ params }: Props) {
       )}
     </div>
   );
+}
+
+function toBook(apiBook: NonNullable<Awaited<ReturnType<typeof getBookDetail>>>): Book {
+  const authors = apiBook.authors.filter((author) => author.role === "Author");
+  const translators = apiBook.authors.filter((author) => author.role === "Translator");
+  return {
+    id: String(apiBook.id),
+    slug: String(apiBook.id),
+    title: apiBook.title,
+    author: authors[0]?.fullName ?? apiBook.authors[0]?.fullName ?? "Không rõ tác giả",
+    translator: translators.map((author) => author.fullName).join(", ") || undefined,
+    publisher: apiBook.publisher.name,
+    publishedYear: apiBook.publicationYear,
+    pages: apiBook.pageCount,
+    categoryId: String(apiBook.category.id),
+    price: apiBook.salePrice,
+    originalPrice: apiBook.salePrice < apiBook.listPrice ? apiBook.listPrice : undefined,
+    rating: apiBook.averageRating,
+    reviewCount: apiBook.totalReviews,
+    soldCount: apiBook.soldCount,
+    stock: apiBook.stockQuantity,
+    description: apiBook.description ?? "",
+    isbn: apiBook.isbn ?? "",
+    thumbnailUrl: [...apiBook.images].sort((a, b) => a.sortOrder - b.sortOrder)[0]?.url ?? null,
+  };
 }
