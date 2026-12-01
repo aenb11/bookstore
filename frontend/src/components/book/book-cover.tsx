@@ -1,6 +1,6 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { Book } from "@/lib/types";
-import Image from "next/image";
 
 // [background, shape, ink] — muted tones so covers don't fight with the UI.
 const palettes = [
@@ -21,7 +21,7 @@ function hash(text: string) {
 }
 
 type BookCoverProps = {
-  book: Pick<Book, "id" | "title" | "author">;
+  book: Pick<Book, "id" | "title" | "author" | "thumbnailUrl">;
   imageUrl?: string;
   /** `xs` drops the text entirely for thumbnail-sized slots. */
   size?: "xs" | "sm" | "md" | "lg";
@@ -33,6 +33,7 @@ export function BookCover({ book, imageUrl, size = "md", className }: BookCoverP
   const seed = hash(book.id + book.title);
   const [bg, shape, ink] = palettes[seed % palettes.length];
   const pattern = seed % 3;
+  const coverUrl = imageUrl ?? book.thumbnailUrl;
 
   return (
     <div
@@ -43,31 +44,16 @@ export function BookCover({ book, imageUrl, size = "md", className }: BookCoverP
         (size === "sm" || size === "xs") && "rounded-sm",
         className,
       )}
-      style={{ background: bg, color: ink }}
+      style={coverUrl ? undefined : { background: bg, color: ink }}
     >
-      {imageUrl ? (
-        <Image src={imageUrl} alt="" fill unoptimized className="object-contain" />
+      {coverUrl ? (
+        <Image src={coverUrl} alt="" fill sizes="(max-width: 768px) 50vw, 200px" unoptimized className="object-cover" />
       ) : (
         <>
-          <svg
-            aria-hidden
-            viewBox="0 0 100 150"
-            className="absolute inset-0 size-full"
-            preserveAspectRatio="none"
-          >
+          <svg aria-hidden viewBox="0 0 100 150" className="absolute inset-0 size-full" preserveAspectRatio="none">
             {pattern === 0 && <circle cx="80" cy="125" r="42" fill={shape} />}
             {pattern === 1 && <rect x="0" y="100" width="100" height="50" fill={shape} />}
-            {pattern === 2 && (
-              <line
-                x1="12"
-                y1="112"
-                x2="88"
-                y2="112"
-                stroke={ink}
-                strokeOpacity="0.4"
-                strokeWidth="0.6"
-              />
-            )}
+            {pattern === 2 && <line x1="12" y1="112" x2="88" y2="112" stroke={ink} strokeOpacity="0.4" strokeWidth="0.6" />}
           </svg>
           <div
             className={cn(

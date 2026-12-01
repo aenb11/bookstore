@@ -36,28 +36,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: apiBook.title, description: apiBook.description?.slice(0, 155) };
 }
 
-function toBook(apiBook: NonNullable<Awaited<ReturnType<typeof getBookDetail>>>): Book {
-  const primaryAuthor = apiBook.authors[0]?.fullName ?? "Không rõ tác giả";
-  return {
-    id: String(apiBook.id),
-    slug: "",
-    title: apiBook.title,
-    author: primaryAuthor,
-    publisher: apiBook.publisher.name,
-    publishedYear: apiBook.publicationYear,
-    pages: apiBook.pageCount,
-    categoryId: String(apiBook.category.id),
-    price: apiBook.salePrice,
-    originalPrice: apiBook.salePrice < apiBook.listPrice ? apiBook.listPrice : undefined,
-    rating: apiBook.averageRating,
-    reviewCount: apiBook.totalReviews,
-    soldCount: apiBook.soldCount,
-    stock: apiBook.stockQuantity,
-    description: apiBook.description ?? "",
-    isbn: apiBook.isbn ?? "",
-  };
-}
-
 export default async function BookDetailPage({ params }: Props) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
@@ -123,7 +101,7 @@ export default async function BookDetailPage({ params }: Props) {
         <div className="space-y-6">
           <div className="space-y-3">
             <Link
-              href={`/books?category=${category.slug}`}
+              href={categoryHref}
               className="text-sm font-semibold tracking-wider text-primary uppercase hover:underline"
             >
               {category.name}
@@ -231,4 +209,29 @@ export default async function BookDetailPage({ params }: Props) {
       )}
     </div>
   );
+}
+
+function toBook(apiBook: NonNullable<Awaited<ReturnType<typeof getBookDetail>>>): Book {
+  const authors = apiBook.authors.filter((author) => author.role === "Author");
+  const translators = apiBook.authors.filter((author) => author.role === "Translator");
+  return {
+    id: String(apiBook.id),
+    slug: String(apiBook.id),
+    title: apiBook.title,
+    author: authors[0]?.fullName ?? apiBook.authors[0]?.fullName ?? "Không rõ tác giả",
+    translator: translators.map((author) => author.fullName).join(", ") || undefined,
+    publisher: apiBook.publisher.name,
+    publishedYear: apiBook.publicationYear,
+    pages: apiBook.pageCount,
+    categoryId: String(apiBook.category.id),
+    price: apiBook.salePrice,
+    originalPrice: apiBook.salePrice < apiBook.listPrice ? apiBook.listPrice : undefined,
+    rating: apiBook.averageRating,
+    reviewCount: apiBook.totalReviews,
+    soldCount: apiBook.soldCount,
+    stock: apiBook.stockQuantity,
+    description: apiBook.description ?? "",
+    isbn: apiBook.isbn ?? "",
+    thumbnailUrl: [...apiBook.images].sort((a, b) => a.sortOrder - b.sortOrder)[0]?.url ?? null,
+  };
 }

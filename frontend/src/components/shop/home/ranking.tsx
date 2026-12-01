@@ -5,10 +5,10 @@ import { useState } from "react";
 import { BookCover } from "@/components/book/book-cover";
 import { RatingStars } from "@/components/book/rating-stars";
 import { formatCompact, formatVND } from "@/lib/format";
-import type { Book, Category } from "@/lib/types";
+import type { Category, StorefrontBook } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function Ranking({ groups }: { groups: { category: Category; books: Book[] }[] }) {
+export function Ranking({ groups }: { groups: { category: Category; books: StorefrontBook[] }[] }) {
   const [tab, setTab] = useState(0);
   const [active, setActive] = useState(0);
   const books = groups[tab].books;
@@ -91,7 +91,9 @@ export function Ranking({ groups }: { groups: { category: Category; books: Book[
               </p>
               <RatingStars rating={selected.rating} count={selected.reviewCount} />
               <p className="text-xl font-bold text-primary">{formatVND(selected.price)}</p>
-              <p className="line-clamp-4 text-sm text-muted-foreground">{selected.description}</p>
+              {selected.description && (
+                <p className="line-clamp-4 text-sm text-muted-foreground">{selected.description}</p>
+              )}
             </div>
           </div>
         )}

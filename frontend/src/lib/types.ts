@@ -34,6 +34,25 @@ export type Book = {
   isNew?: boolean;
   description: string;
   isbn: string;
+  thumbnailUrl?: string | null;
+};
+
+export type StorefrontBook = {
+  id: string;
+  slug: string;
+  title: string;
+  author: string;
+  publisher: string;
+  categoryId: string;
+  categoryName: string;
+  price: number;
+  originalPrice?: number;
+  rating: number;
+  reviewCount: number;
+  soldCount: number;
+  stock: number;
+  description: string;
+  thumbnailUrl: string | null;
 };
 
 export type OrderStatus = "pending" | "shipping" | "completed" | "cancelled";

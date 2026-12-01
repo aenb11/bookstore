@@ -53,6 +53,11 @@ cp .env.example .env.local
 # fill in NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY
 ```
 
+The storefront reads books and reviews from the backend API on the server. Set
+`BOOKSTORE_API_URL` to the backend base URL if it is not `http://localhost:5187`.
+For example, the backend's `https` launch profile also listens on
+`http://localhost:5187`.
+
 ### 3. Development admin account
 
 In development, use a Clerk test email (any address containing `+clerk_test`).
