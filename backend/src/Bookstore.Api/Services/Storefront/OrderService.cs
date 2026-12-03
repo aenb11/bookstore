@@ -100,9 +100,13 @@ internal class OrderService(
 
         var bookIds = items.Select(i => i.BookId).ToList();
 
-        await using var transaction = await ctx.Database.BeginTransactionAsync(ct);
-        try
+        var strategy = ctx.Database.CreateExecutionStrategy();
+
+        var orderId = await strategy.ExecuteAsync(async () =>
         {
+            ctx.ChangeTracker.Clear();
+            await using var transaction = await ctx.Database.BeginTransactionAsync(ct);
+
             var books = await ctx
                 .Books.AsNoTracking()
                 .Where(b => bookIds.Contains(b.Id))
@@ -196,17 +200,14 @@ internal class OrderService(
             await ctx.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
-            var paymentUrl =
-                dto.PaymentMethod == PaymentMethod.CreditCard
-                    ? $"Placeholder link for payment gateway for order {order.Id}"
-                    : null;
+            return order.Id;
+        });
 
-            return new OrderCreateResponseDto { Id = order.Id, PaymentUrl = paymentUrl };
-        }
-        catch
-        {
-            await transaction.RollbackAsync(ct);
-            throw;
-        }
+        var paymentUrl =
+            dto.PaymentMethod == PaymentMethod.CreditCard
+                ? $"Placeholder link for payment gateway for order {orderId}"
+                : null;
+
+        return new OrderCreateResponseDto { Id = orderId, PaymentUrl = paymentUrl };
     }
 }
