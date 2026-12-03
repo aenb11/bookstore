@@ -133,7 +133,4 @@ public static class BookProjection
             IsDeleted = b.IsDeleted,
             DeletedAt = b.DeletedAt,
         };
-
-    public static readonly Func<Book, BookDetailResponseDto> CompiledToDetailResponseDto =
-        ToDetailResponseDto.Compile();
 }
