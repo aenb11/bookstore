@@ -26,7 +26,7 @@ services:
       dockerfile: Dockerfile
     container_name: bookstore_api
     ports:
-      - "5000:8080"
+      - "5187:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=bookstore_db;Username=admin;Password=Abcd!1234
