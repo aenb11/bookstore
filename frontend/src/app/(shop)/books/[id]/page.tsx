@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { BadgeCheck, RotateCcw, Truck } from "lucide-react";
 import { BookCard } from "@/components/book/book-card";
 import { BookCover } from "@/components/book/book-cover";
 import { PriceTag } from "@/components/book/price-tag";
 import { PurchasePanel } from "@/components/book/purchase-panel";
 import { RatingStars } from "@/components/book/rating-stars";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -18,10 +18,10 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatDate } from "@/lib/format";
 import { LOW_STOCK_THRESHOLD, books, getCategory } from "@/lib/mock-data";
 import { getBookDetail } from "@/lib/api/books";
 import { getBookReviews } from "@/lib/api/reviews";
+import { BookReviews } from "./book-reviews";
 import type { Book } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
@@ -169,27 +169,9 @@ export default async function BookDetailPage({ params }: Props) {
               </dl>
             </TabsContent>
             <TabsContent value="reviews" className="space-y-5 pt-4">
-              {bookReviews.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Chưa có đánh giá nào.</p>
-              ) : (
-                bookReviews.map((review) => (
-                  <article key={review.id} className="flex gap-3">
-                    <Avatar>
-                      <AvatarFallback>{review.author.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-x-3">
-                        <p className="font-medium">{review.author}</p>
-                        <RatingStars rating={review.rating} />
-                        <time dateTime={review.createdAt} className="text-xs text-muted-foreground">
-                          {formatDate(review.createdAt)}
-                        </time>
-                      </div>
-                      <p className="text-sm leading-relaxed">{review.content}</p>
-                    </div>
-                  </article>
-                ))
-              )}
+              <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải đánh giá...</p>}>
+                <BookReviews bookId={apiBook.id} reviews={bookReviews} />
+              </Suspense>
             </TabsContent>
           </Tabs>
         </div>

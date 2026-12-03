@@ -37,7 +37,7 @@ public class ReviewController(IReviewService reviewService) : ControllerBase
         var accountId = User.GetAccountId();
         var review = await reviewService.CreateReviewAsync(accountId, dto, ct);
 
-        return CreatedAtAction("GetManagementReviewById", new { reviewId = review.Id }, review);
+        return StatusCode(StatusCodes.Status201Created, review);
     }
 
     [HttpPut("{reviewId:int}")]

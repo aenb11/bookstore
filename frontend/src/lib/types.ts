@@ -10,6 +10,7 @@ export type Review = {
   author: string;
   rating: number;
   content: string;
+  comment?: string | null;
   createdAt: string;
 };
 
