@@ -57,7 +57,7 @@ export function toReview(review: ApiReview): Review {
     id: String(review.id),
     author: review.accountFullName,
     rating: review.rating,
-    content: review.comment ?? "Người dùng không để lại nhận xét.",
+    content: review.comment ?? "",
     comment: review.comment,
     createdAt: review.createdAt,
   };

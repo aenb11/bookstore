@@ -207,7 +207,9 @@ export function ReviewsPanel({
                   <span className="text-xs text-muted-foreground">Đánh giá của bạn</span>
                 )}
               </div>
-              <p className="text-sm leading-relaxed">{review.content}</p>
+              {review.content.trim() && (
+                <p className="text-sm leading-relaxed">{review.content}</p>
+              )}
             </div>
           </article>
         ))
