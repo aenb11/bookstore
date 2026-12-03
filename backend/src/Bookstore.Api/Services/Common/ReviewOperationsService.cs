@@ -12,15 +12,22 @@ internal class ReviewOperationsService(AppDbContext ctx)
     )
     {
         var bookId = review.BookId;
+        var strategy = ctx.Database.CreateExecutionStrategy();
 
-        await using var transaction = await ctx.Database.BeginTransactionAsync(ct);
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await ctx.Database.BeginTransactionAsync(ct);
 
-        ctx.Reviews.Remove(review);
-        await ctx.SaveChangesAsync(ct);
+            if (ctx.Entry(review).State == EntityState.Detached)
+                ctx.Reviews.Attach(review);
 
-        await RecalculateBookRatingAsync(bookId, ct);
+            ctx.Reviews.Remove(review);
+            await ctx.SaveChangesAsync(ct);
 
-        await transaction.CommitAsync(ct);
+            await RecalculateBookRatingAsync(bookId, ct);
+
+            await transaction.CommitAsync(ct);
+        });
     }
 
     public async Task RecalculateBookRatingAsync(int bookId, CancellationToken ct = default)
@@ -37,13 +44,14 @@ internal class ReviewOperationsService(AppDbContext ctx)
                         .SetProperty(
                             b => b.AverageRating,
                             b =>
-                                Math.Round(
-                                    ctx.Reviews.Where(r => r.BookId == bookId && !r.IsDeleted)
-                                        .Select(r => (double?)r.Rating)
-                                        .Average()
-                                        ?? 0.0,
-                                    1
-                                )
+                                (double)
+                                    Math.Round(
+                                        ctx.Reviews.Where(r => r.BookId == bookId && !r.IsDeleted)
+                                            .Select(r => (decimal?)r.Rating)
+                                            .Average()
+                                            ?? 0m,
+                                        1
+                                    )
                         ),
                 ct
             );
