@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { ChevronRight, Zap } from "lucide-react";
 import { BookCover } from "@/components/book/book-cover";
 import { discountPercent, formatVND } from "@/lib/format";
-import type { Book } from "@/lib/types";
+import type { StorefrontBook } from "@/lib/types";
 
 function subscribe(onTick: () => void) {
   const timer = setInterval(onTick, 1000);
@@ -47,7 +47,7 @@ function Countdown() {
   );
 }
 
-export function FlashSale({ books }: { books: Book[] }) {
+export function FlashSale({ books }: { books: StorefrontBook[] }) {
   return (
     <section aria-labelledby="flash-sale-heading" className="overflow-hidden rounded-xl bg-card">
       <div className="flex flex-wrap items-center gap-4 border-b px-4 py-3">
@@ -61,11 +61,10 @@ export function FlashSale({ books }: { books: Book[] }) {
         </Link>
       </div>
       <ul className="grid grid-flow-col auto-cols-[45%] gap-2 overflow-x-auto p-3 sm:auto-cols-[30%] md:grid-flow-row md:grid-cols-6 md:overflow-visible">
-        {books.map((book, i) => {
-          const sold = 30 + ((i * 17) % 60);
+        {books.map((book) => {
           return (
             <li key={book.id}>
-              <Link href={`/books/${book.slug}`} className="group flex h-full flex-col gap-2 rounded-lg p-2 hover:bg-muted">
+              <Link href={`/books/${book.id}`} className="group flex h-full flex-col gap-2 rounded-lg p-2 hover:bg-muted">
                 <div className="relative px-[10%]">
                   <BookCover book={book} />
                   <span className="absolute top-0 right-0 rounded-bl-lg bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
@@ -77,12 +76,7 @@ export function FlashSale({ books }: { books: Book[] }) {
                   <p className="font-bold text-primary">{formatVND(book.price)}</p>
                   <p className="text-xs text-muted-foreground line-through">{formatVND(book.originalPrice!)}</p>
                 </div>
-                <div className="relative h-4 overflow-hidden rounded-full bg-[oklch(0.72_0.12_27)]">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${sold}%` }} />
-                  <span className="absolute inset-0 grid place-items-center text-[0.65rem] font-semibold text-white">
-                    Đã bán {sold}
-                  </span>
-                </div>
+                <p className="text-xs text-muted-foreground">Đã bán {book.soldCount.toLocaleString("vi-VN")}</p>
               </Link>
             </li>
           );

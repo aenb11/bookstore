@@ -5,13 +5,18 @@ import { cn } from "@/lib/utils";
 import { BookCover } from "./book-cover";
 import { RatingStars } from "./rating-stars";
 
+type BookCardBook = Pick<
+  Book,
+  "id" | "slug" | "title" | "author" | "price" | "originalPrice" | "rating" | "soldCount" | "thumbnailUrl"
+>;
+
 /** Compact marketplace-style product tile (Fahasa/Tiki density). */
-export function BookCard({ book, className }: { book: Book; className?: string }) {
+export function BookCard({ book, className }: { book: BookCardBook; className?: string }) {
   const discount = discountPercent(book.price, book.originalPrice);
 
   return (
     <Link
-      href={`/books/${book.slug}`}
+      href={`/books/${book.id}`}
       className={cn(
         "group flex flex-col gap-2 rounded-xl bg-card p-3 transition-shadow hover:shadow-[0_2px_12px_rgb(0_0_0/0.12)]",
         className,

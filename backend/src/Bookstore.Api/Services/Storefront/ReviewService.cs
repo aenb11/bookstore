@@ -39,23 +39,31 @@ internal class ReviewService(AppDbContext ctx, ReviewOperationsService reviewOpe
         if (target.HasReviewed)
             throw new ConflictException("You have already reviewed this book.");
 
-        await using var transaction = await ctx.Database.BeginTransactionAsync(ct);
+        var strategy = ctx.Database.CreateExecutionStrategy();
 
-        var review = new Review
+        var review = await strategy.ExecuteAsync(async () =>
         {
-            BookId = reviewPostDto.BookId,
-            AccountId = currentAccountId,
-            Rating = reviewPostDto.Rating,
-            Comment = reviewPostDto.Comment?.Trim(),
-        };
+            ctx.ChangeTracker.Clear();
+            await using var transaction = await ctx.Database.BeginTransactionAsync(ct);
 
-        ctx.Reviews.Add(review);
-        await ctx.SaveChangesAsync(ct);
+            var entity = new Review
+            {
+                BookId = reviewPostDto.BookId,
+                AccountId = currentAccountId,
+                Rating = reviewPostDto.Rating,
+                Comment = reviewPostDto.Comment?.Trim(),
+            };
 
-        await reviewOperationsService.RecalculateBookRatingAsync(reviewPostDto.BookId, ct);
+            ctx.Reviews.Add(entity);
+            await ctx.SaveChangesAsync(ct);
 
-        await transaction.CommitAsync(ct);
+            await reviewOperationsService.RecalculateBookRatingAsync(reviewPostDto.BookId, ct);
 
+            await transaction.CommitAsync(ct);
+            return entity;
+        });
+
+        await ctx.Entry(review).Reference(r => r.Account).LoadAsync(ct);
         return ReviewProjection.CompileToResponseDto(review);
     }
 
@@ -135,35 +143,48 @@ internal class ReviewService(AppDbContext ctx, ReviewOperationsService reviewOpe
         CancellationToken ct = default
     )
     {
-        var review =
-            await ctx.Reviews.FirstOrDefaultAsync(
-                r =>
-                    !r.Book.IsDeleted
-                    && r.Book.Status == BookStatus.Available
-                    && r.Id == reviewId
-                    && r.AccountId == currentAccountId
-                    && !r.IsDeleted,
-                ct
-            ) ?? throw new NotFoundException($"Review with ID {reviewId} not found.");
+        var strategy = ctx.Database.CreateExecutionStrategy();
 
-        var isRatingChanged = review.Rating != dto.Rating;
-
-        review.Rating = dto.Rating;
-        review.Comment = dto.Comment?.Trim();
-
-        if (isRatingChanged)
+        var review = await strategy.ExecuteAsync(async () =>
         {
-            await using var transaction = await ctx.Database.BeginTransactionAsync(ct);
+            ctx.ChangeTracker.Clear();
 
-            await ctx.SaveChangesAsync(ct);
-            await reviewOperationsService.RecalculateBookRatingAsync(review.BookId, ct);
+            var entity =
+                await ctx
+                    .Reviews.Include(r => r.Account)
+                    .Include(r => r.Book)
+                    .FirstOrDefaultAsync(
+                        r =>
+                            !r.Book.IsDeleted
+                            && r.Book.Status == BookStatus.Available
+                            && r.Id == reviewId
+                            && r.AccountId == currentAccountId
+                            && !r.IsDeleted,
+                        ct
+                    )
+                ?? throw new NotFoundException($"Review with ID {reviewId} not found.");
 
-            await transaction.CommitAsync(ct);
-        }
-        else
-        {
-            await ctx.SaveChangesAsync(ct);
-        }
+            var isRatingChanged = entity.Rating != dto.Rating;
+
+            entity.Rating = dto.Rating;
+            entity.Comment = dto.Comment?.Trim();
+
+            if (isRatingChanged)
+            {
+                await using var transaction = await ctx.Database.BeginTransactionAsync(ct);
+
+                await ctx.SaveChangesAsync(ct);
+                await reviewOperationsService.RecalculateBookRatingAsync(entity.BookId, ct);
+
+                await transaction.CommitAsync(ct);
+            }
+            else
+            {
+                await ctx.SaveChangesAsync(ct);
+            }
+
+            return entity;
+        });
 
         return ReviewProjection.CompileToResponseDto(review);
     }
