@@ -763,7 +763,7 @@ namespace Bookstore.Data.Migrations
 
                             t.HasCheckConstraint("ck_orders_shipping_fee", "shipping_fee >= 0");
 
-                            t.HasCheckConstraint("ck_orders_status", "status IN ('Pending','Confirmed','Shipped','Delivered','Cancelled')");
+                            t.HasCheckConstraint("ck_orders_status", "status IN ('Pending','Confirmed','Shipping','Delivered','Cancelled')");
                         });
                 });
 
@@ -777,13 +777,17 @@ namespace Bookstore.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("book_id");
 
-                    b.Property<int>("Price")
+                    b.Property<int>("ListPrice")
                         .HasColumnType("integer")
-                        .HasColumnName("price");
+                        .HasColumnName("list_price");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
+
+                    b.Property<int>("SalePrice")
+                        .HasColumnType("integer")
+                        .HasColumnName("sale_price");
 
                     b.HasKey("OrderId", "BookId")
                         .HasName("pk_order_items");
@@ -793,7 +797,7 @@ namespace Bookstore.Data.Migrations
 
                     b.ToTable("order_items", null, t =>
                         {
-                            t.HasCheckConstraint("ck_order_items_price", "price >= 0");
+                            t.HasCheckConstraint("ck_order_items_prices", "list_price >= 0 AND sale_price >= 0 AND sale_price <= list_price");
 
                             t.HasCheckConstraint("ck_order_items_quantity", "quantity > 0");
                         });

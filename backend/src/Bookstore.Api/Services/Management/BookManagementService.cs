@@ -60,7 +60,7 @@ internal class BookManagementService(AppDbContext ctx, IStorageService storageSe
     {
         var book =
             await ctx.Books.FirstOrDefaultAsync(b => b.Id == bookId, ct)
-            ?? throw new InvalidOperationException($"Book with ID {bookId} not found.");
+            ?? throw new NotFoundException($"Book with ID {bookId} not found.");
 
         ctx.Books.Remove(book);
         await ctx.SaveChangesAsync(ct);
@@ -158,7 +158,7 @@ internal class BookManagementService(AppDbContext ctx, IStorageService storageSe
         ctx.Books.Add(book);
         await ctx.SaveChangesAsync(ct);
 
-        return BookProjection.CompiledToDetailResponseDto(book);
+        return (await GetBookByIdAsync(book.Id, ct))!;
     }
 
     public async Task<BookDetailResponseDto> UpdateBookAsync(
@@ -214,7 +214,7 @@ internal class BookManagementService(AppDbContext ctx, IStorageService storageSe
         book.SerieId = dto.SerieId;
         book.PublisherId = dto.PublisherId;
         book.PublicationYear = dto.PublicationYear;
-        book.Language = dto.Language.Trim().ToLowerInvariant();
+        book.Language = dto.Language.Trim().ToUpperInvariant();
         book.PageCount = dto.PageCount;
         book.CoverType = dto.CoverType;
         book.Weight = dto.Weight;
@@ -236,7 +236,7 @@ internal class BookManagementService(AppDbContext ctx, IStorageService storageSe
             await storageService.DeleteAsync(imageKey, ct);
         }
 
-        return BookProjection.CompiledToDetailResponseDto(book);
+        return (await GetBookByIdAsync(book.Id, ct))!;
     }
 
     private async Task<List<Tag>> ValidateAndFetchTagsAsync(

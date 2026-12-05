@@ -13,7 +13,10 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
         builder.ToTable(oi =>
         {
             oi.HasCheckConstraint("ck_order_items_quantity", "quantity > 0");
-            oi.HasCheckConstraint("ck_order_items_price", "price >= 0");
+            oi.HasCheckConstraint(
+                "ck_order_items_prices",
+                "list_price >= 0 AND sale_price >= 0 AND sale_price <= list_price"
+            );
         });
 
         builder

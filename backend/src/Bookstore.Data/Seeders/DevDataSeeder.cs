@@ -210,5 +210,174 @@ public static class DevDataSeeder
             context.Set<Review>().AddRange(reviews);
             await context.SaveChangesAsync(ct);
         }
+
+        if (!await context.Set<Address>().AnyAsync(ct))
+        {
+            var customerAccounts = await context
+                .Set<Account>()
+                .Where(a => a.Role == AccountRole.Customer)
+                .ToListAsync(ct);
+
+            var faker = new Faker("vi");
+            var streets = new[]
+            {
+                "123 Nguyễn Văn Cừ",
+                "45 Lê Lợi",
+                "88 Võ Văn Ngân",
+                "210 Lý Thường Kiệt",
+                "19 Điện Biên Phủ",
+            };
+            var wards = new[]
+            {
+                "Phường Linh Trung",
+                "Phường Bến Nghé",
+                "Phường 14",
+                "Phường Đa Kao",
+                "Phường Tân Định",
+            };
+            var districts = new[]
+            {
+                "TP. Thủ Đức",
+                "Quận 1",
+                "Quận 10",
+                "Quận Bình Thạnh",
+                "Quận 3",
+            };
+
+            var addresses = new List<Address>();
+
+            foreach (var acc in customerAccounts)
+            {
+                addresses.Add(
+                    new Address
+                    {
+                        AccountId = acc.Id,
+                        RecipientName = acc.FullName,
+                        RecipientPhone = faker.Random.ReplaceNumbers("09########"),
+                        Street = faker.PickRandom(streets),
+                        Ward = faker.PickRandom(wards),
+                        District = faker.PickRandom(districts),
+                        City = "TP. Hồ Chí Minh",
+                        IsDefault = true,
+                    }
+                );
+            }
+
+            context.Set<Address>().AddRange(addresses);
+            await context.SaveChangesAsync(ct);
+        }
+
+        if (!await context.Set<CartItem>().AnyAsync(ct))
+        {
+            var customerAccounts = await context
+                .Set<Account>()
+                .Where(a => a.Role == AccountRole.Customer)
+                .ToListAsync(ct);
+
+            var availableBooks = await context
+                .Set<Book>()
+                .Where(b => b.Status == BookStatus.Available && b.StockQuantity > 0)
+                .ToListAsync(ct);
+
+            var faker = new Faker("vi");
+            var cartItems = new List<CartItem>();
+
+            foreach (var acc in customerAccounts.Take(6))
+            {
+                var pickedBooks = faker.PickRandom(availableBooks, faker.Random.Int(2, 4));
+                foreach (var book in pickedBooks)
+                {
+                    cartItems.Add(
+                        new CartItem
+                        {
+                            AccountId = acc.Id,
+                            BookId = book.Id,
+                            Quantity = faker.Random.Int(1, 3),
+                        }
+                    );
+                }
+            }
+
+            context.Set<CartItem>().AddRange(cartItems);
+            await context.SaveChangesAsync(ct);
+        }
+
+        if (!await context.Set<Order>().AnyAsync(ct))
+        {
+            var customerAccounts = await context
+                .Set<Account>()
+                .Where(a => a.Role == AccountRole.Customer)
+                .ToListAsync(ct);
+
+            var addressesByAccount = await context
+                .Set<Address>()
+                .Where(a => a.IsDefault)
+                .ToDictionaryAsync(a => a.AccountId, ct);
+
+            var books = await context
+                .Set<Book>()
+                .Where(b => b.Status == BookStatus.Available && b.StockQuantity > 5)
+                .ToListAsync(ct);
+
+            var faker = new Faker("vi");
+            var orders = new List<Order>();
+
+            var scenarios = new (OrderStatus Status, PaymentMethod Method, PaymentStatus Payment)[]
+            {
+                (OrderStatus.Pending, PaymentMethod.CashOnDelivery, PaymentStatus.Pending),
+                (OrderStatus.Pending, PaymentMethod.CreditCard, PaymentStatus.Pending),
+                (OrderStatus.Confirmed, PaymentMethod.CashOnDelivery, PaymentStatus.Pending),
+                (OrderStatus.Confirmed, PaymentMethod.CreditCard, PaymentStatus.Paid),
+                (OrderStatus.Shipping, PaymentMethod.CashOnDelivery, PaymentStatus.Pending),
+                (OrderStatus.Shipping, PaymentMethod.CreditCard, PaymentStatus.Paid),
+                (OrderStatus.Delivered, PaymentMethod.CashOnDelivery, PaymentStatus.Paid),
+                (OrderStatus.Delivered, PaymentMethod.CreditCard, PaymentStatus.Paid),
+                (OrderStatus.Cancelled, PaymentMethod.CashOnDelivery, PaymentStatus.Pending),
+                (OrderStatus.Cancelled, PaymentMethod.CreditCard, PaymentStatus.Refunded),
+                (OrderStatus.Cancelled, PaymentMethod.CreditCard, PaymentStatus.Failed),
+            };
+
+            for (var i = 0; i < 25; i++)
+            {
+                var customer = faker.PickRandom(customerAccounts);
+                var addr = addressesByAccount[customer.Id];
+                var (Status, Method, Payment) = scenarios[i % scenarios.Length];
+
+                var pickedBooks = faker.PickRandom(books, faker.Random.Int(1, 4)).ToList();
+                var orderItems = pickedBooks
+                    .Select(b => new OrderItem
+                    {
+                        BookId = b.Id,
+                        Quantity = faker.Random.Int(1, 3),
+                        ListPrice = b.ListPrice,
+                        SalePrice = b.SalePrice,
+                    })
+                    .ToList();
+
+                var subtotal = orderItems.Sum(x => x.SalePrice * x.Quantity);
+                var shippingFee = subtotal >= 300_000 ? 0 : 30_000;
+
+                orders.Add(
+                    new Order
+                    {
+                        AccountId = customer.Id,
+                        RecipientName = addr.RecipientName,
+                        RecipientPhone = addr.RecipientPhone,
+                        Street = addr.Street,
+                        Ward = addr.Ward,
+                        District = addr.District,
+                        City = addr.City,
+                        ShippingFee = shippingFee,
+                        Status = Status,
+                        PaymentMethod = Method,
+                        PaymentStatus = Payment,
+                        Items = orderItems,
+                    }
+                );
+            }
+
+            context.Set<Order>().AddRange(orders);
+            await context.SaveChangesAsync(ct);
+        }
     }
 }
