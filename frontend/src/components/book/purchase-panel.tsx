@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, Zap } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cart } from "@/lib/cart-store";
 import type { Book } from "@/lib/types";
@@ -10,6 +11,7 @@ import { AddToCartButton } from "./add-to-cart-button";
 
 export function PurchasePanel({ book }: { book: Pick<Book, "id" | "title" | "stock"> }) {
   const [quantity, setQuantity] = useState(1);
+  const [buying, setBuying] = useState(false);
   const router = useRouter();
   const soldOut = book.stock === 0;
 
@@ -42,10 +44,15 @@ export function PurchasePanel({ book }: { book: Pick<Book, "id" | "title" | "sto
       <Button
         size="lg"
         className="h-11 flex-1 px-6 sm:flex-none"
-        disabled={soldOut}
+        disabled={soldOut || buying}
         onClick={() => {
-          cart.add(book.id, quantity);
-          router.push("/checkout");
+          setBuying(true);
+          void cart.add(book.id, quantity)
+            .then(() => router.push("/checkout"))
+            .catch((error: unknown) => {
+              toast.error(error instanceof Error ? error.message : "Unable to add this item.");
+              setBuying(false);
+            });
         }}
       >
         <Zap /> Mua ngay
