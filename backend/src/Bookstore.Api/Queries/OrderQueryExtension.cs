@@ -29,27 +29,17 @@ public static class OrderQueryExtension
         OrderManagementFilterParam f
     )
     {
-        var keyword = f.Keyword?.Trim();
-        string? pattern = null;
-
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            var escapedKeyword = keyword
-                .Replace(@"\", @"\\")
-                .Replace("%", @"\%")
-                .Replace("_", @"\_");
-            pattern = $"%{escapedKeyword}%";
-        }
+        var keywordPattern = f.Keyword.ToLikePattern();
 
         return q.ApplyBaseFilter(f)
             .WhereIf(f.AccountId.HasValue, t => t.AccountId == f.AccountId)
             .WhereIf(
-                pattern is not null,
+                keywordPattern is not null,
                 t =>
-                    EF.Functions.ILike(t.Account.Email, pattern!)
-                    || EF.Functions.ILike(t.RecipientName, pattern!)
-                    || EF.Functions.ILike(t.RecipientPhone, pattern!)
-                    || EF.Functions.ILike(t.City, pattern!)
+                    EF.Functions.ILike(t.Account.Email, keywordPattern!)
+                    || EF.Functions.ILike(t.RecipientName, keywordPattern!)
+                    || EF.Functions.ILike(t.RecipientPhone, keywordPattern!)
+                    || EF.Functions.ILike(t.City, keywordPattern!)
             );
     }
 

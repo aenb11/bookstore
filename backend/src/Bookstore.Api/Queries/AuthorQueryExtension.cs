@@ -2,6 +2,7 @@ using Bookstore.Api.Common.Enums;
 using Bookstore.Api.Common.Extensions;
 using Bookstore.Api.DTOs.Authors;
 using Bookstore.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bookstore.Api.Queries;
 
@@ -10,10 +11,16 @@ public static class AuthorQueryExtension
     public static IQueryable<Author> ApplyBaseFilter(this IQueryable<Author> q, AuthorFilterParam f)
     {
         var parsedNationalities = f.GetParsedNationalities();
-        return q.WhereIf(f.FullName is not null, x => x.FullName.Contains(f.FullName!))
+
+        var fullNamePattern = f.FullName.ToLikePattern();
+
+        return q.WhereIf(
+                fullNamePattern is not null,
+                a => EF.Functions.ILike(a.FullName, fullNamePattern!)
+            )
             .WhereIf(
                 parsedNationalities.Count != 0,
-                x => parsedNationalities.Contains(x.Nationality.ToUpperInvariant())
+                a => parsedNationalities.Contains(a.Nationality.ToUpperInvariant())
             );
     }
 

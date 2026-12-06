@@ -2,6 +2,7 @@ using Bookstore.Api.Common.Enums;
 using Bookstore.Api.Common.Extensions;
 using Bookstore.Api.DTOs.Categories;
 using Bookstore.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bookstore.Api.Queries;
 
@@ -12,7 +13,8 @@ public static class CategoryQueryExtension
         CategoryFilterParam f
     )
     {
-        return q.WhereIf(f.Name is not null, t => t.Name.Contains(f.Name!));
+        var namePattern = f.Name.ToLikePattern();
+        return q.WhereIf(f.Name is not null, c => EF.Functions.ILike(c.Name, namePattern!));
     }
 
     public static IQueryable<Category> ApplyManagementFilter(
@@ -21,11 +23,11 @@ public static class CategoryQueryExtension
     )
     {
         return q.ApplyBaseFilter(f)
-            .WhereIf(f.CreatedFrom.HasValue, t => t.CreatedAt >= f.CreatedFrom)
-            .WhereIf(f.CreatedTo.HasValue, t => t.CreatedAt <= f.CreatedTo)
-            .WhereIf(f.UpdatedFrom.HasValue, t => t.UpdatedAt >= f.UpdatedFrom)
-            .WhereIf(f.UpdatedTo.HasValue, t => t.UpdatedAt <= f.UpdatedTo)
-            .WhereIf(f.IsDeleted.HasValue, t => t.IsDeleted == f.IsDeleted);
+            .WhereIf(f.CreatedFrom.HasValue, c => c.CreatedAt >= f.CreatedFrom)
+            .WhereIf(f.CreatedTo.HasValue, c => c.CreatedAt <= f.CreatedTo)
+            .WhereIf(f.UpdatedFrom.HasValue, c => c.UpdatedAt >= f.UpdatedFrom)
+            .WhereIf(f.UpdatedTo.HasValue, c => c.UpdatedAt <= f.UpdatedTo)
+            .WhereIf(f.IsDeleted.HasValue, c => c.IsDeleted == f.IsDeleted);
     }
 
     public static IQueryable<Category> ApplyManagementSort(
@@ -37,17 +39,17 @@ public static class CategoryQueryExtension
         var ordered = f.SortBy switch
         {
             CategoryManagementSortBy.Name => isDescending
-                ? q.OrderByDescending(t => t.Name)
+                ? q.OrderByDescending(c => c.Name)
                 : q.OrderBy(t => t.Name),
             CategoryManagementSortBy.CreatedAt => isDescending
-                ? q.OrderByDescending(t => t.CreatedAt)
-                : q.OrderBy(t => t.CreatedAt),
+                ? q.OrderByDescending(c => c.CreatedAt)
+                : q.OrderBy(c => c.CreatedAt),
             CategoryManagementSortBy.UpdatedAt => isDescending
-                ? q.OrderByDescending(t => t.UpdatedAt)
-                : q.OrderBy(t => t.UpdatedAt),
+                ? q.OrderByDescending(c => c.UpdatedAt)
+                : q.OrderBy(c => c.UpdatedAt),
             _ => throw new ArgumentOutOfRangeException($"Invalid sort by value: {f.SortBy}"),
         };
 
-        return ordered.ThenByDescending(t => t.Id);
+        return ordered.ThenByDescending(c => c.Id);
     }
 }

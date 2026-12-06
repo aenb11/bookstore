@@ -2,6 +2,7 @@ using Bookstore.Api.Common.Enums;
 using Bookstore.Api.Common.Extensions;
 using Bookstore.Api.DTOs.Accounts;
 using Bookstore.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bookstore.Api.Queries;
 
@@ -14,8 +15,15 @@ public static class AccountQueryExtension
     {
         var parsedRoles = f.GetParsedRoles();
         var parsedStatuses = f.GetParsedStatuses();
-        return q.WhereIf(f.Email is not null, a => a.Email.Contains(f.Email!))
-            .WhereIf(f.FullName is not null, a => a.FullName.Contains(f.FullName!))
+
+        var emailPattern = f.Email.ToLikePattern();
+        var fullNamePattern = f.FullName.ToLikePattern();
+
+        return q.WhereIf(emailPattern is not null, a => EF.Functions.ILike(a.Email, emailPattern!))
+            .WhereIf(
+                fullNamePattern is not null,
+                a => EF.Functions.ILike(a.FullName, fullNamePattern!)
+            )
             .WhereIf(f.CreatedTo.HasValue, a => a.CreatedAt <= f.CreatedTo)
             .WhereIf(f.UpdatedFrom.HasValue, a => a.UpdatedAt >= f.UpdatedFrom)
             .WhereIf(f.UpdatedTo.HasValue, a => a.UpdatedAt <= f.UpdatedTo)
