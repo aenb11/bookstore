@@ -2,6 +2,7 @@ using Bookstore.Api.Common.Enums;
 using Bookstore.Api.Common.Extensions;
 using Bookstore.Api.DTOs.Books;
 using Bookstore.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bookstore.Api.Queries;
 
@@ -13,14 +14,24 @@ public static class BookQueryExtension
     )
         where TSortBy : struct, Enum
     {
-        return q.WhereIf(f.Keyword is not null, x => x.Title.Contains(f.Keyword!))
-            .WhereIf(
-                f.Keyword is not null,
-                x => x.Authors.Any(a => a.FullName.Contains(f.Keyword!))
-            )
-            .WhereIf(
-                !string.IsNullOrWhiteSpace(f.Keyword),
-                x => x.Isbn != null && x.Isbn.Contains(f.Keyword!)
+        var keyword = f.Keyword?.Trim();
+        string? pattern = null;
+
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var escapedKeyword = keyword
+                .Replace(@"\", @"\\")
+                .Replace("%", @"\%")
+                .Replace("_", @"\_");
+            pattern = $"%{escapedKeyword}%";
+        }
+
+        return q.WhereIf(
+                pattern is not null,
+                x =>
+                    EF.Functions.ILike(x.Title, pattern!)
+                    || x.Authors.Any(a => EF.Functions.ILike(a.FullName, pattern!))
+                    || (x.Isbn != null && EF.Functions.ILike(x.Isbn, pattern!))
             )
             .WhereIf(f.CategoryId.HasValue, x => x.CategoryId == f.CategoryId)
             .WhereIf(f.SerieId.HasValue, x => x.SerieId == f.SerieId)
