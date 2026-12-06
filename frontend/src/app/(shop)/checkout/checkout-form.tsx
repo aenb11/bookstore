@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { cart } from "@/lib/cart-store";
 import { formatVND } from "@/lib/format";
 
 const provinces = ["TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "Bình Dương", "Đồng Nai", "Khánh Hòa"];
@@ -24,10 +25,24 @@ const paymentMethods = [
 ];
 
 export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: string; defaultEmail: string }) {
-  const { lines, subtotal } = useCartLines();
+  const { lines, subtotal, loading, error } = useCartLines();
   const router = useRouter();
+  const hasUnavailableItems = lines.some((line) => !line.isAvailable);
 
   if (lines.length === 0) {
+    if (loading) {
+      return <p className="py-16 text-center text-muted-foreground">Đang tải giỏ hàng...</p>;
+    }
+
+    if (error) {
+      return (
+        <div className="rounded-xl border border-dashed py-16 text-center">
+          <p role="alert" className="mb-4 text-destructive">{error}</p>
+          <Button variant="outline" onClick={() => void cart.refresh()}>Thử lại</Button>
+        </div>
+      );
+    }
+
     return (
       <div className="rounded-xl border border-dashed py-16 text-center">
         <p className="mb-4 text-muted-foreground">Giỏ hàng trống, chưa có gì để thanh toán.</p>
@@ -126,7 +141,7 @@ export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: strin
         </CardHeader>
         <CardContent className="space-y-5">
           <ul className="max-h-72 space-y-3 overflow-y-auto">
-            {lines.map(({ book, quantity }) => (
+            {lines.map(({ book, quantity, isAvailable }) => (
               <li key={book.id} className="flex items-center gap-3">
                 <div className="relative w-12 shrink-0">
                   <BookCover book={book} size="xs" />
@@ -135,14 +150,20 @@ export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: strin
                   </span>
                 </div>
                 <p className="line-clamp-2 flex-1 text-sm">{book.title}</p>
+                {!isAvailable && <span className="text-xs text-destructive">Không khả dụng</span>}
                 <span className="text-sm font-medium">{formatVND(book.price * quantity)}</span>
               </li>
             ))}
           </ul>
           <OrderSummary subtotal={subtotal} />
-          <Button type="submit" size="lg" className="h-11 w-full">
+          <Button type="submit" size="lg" className="h-11 w-full" disabled={hasUnavailableItems}>
             Đặt hàng
           </Button>
+          {hasUnavailableItems && (
+            <p role="alert" className="text-sm text-destructive">
+              Xóa sản phẩm không khả dụng trước khi đặt hàng.
+            </p>
+          )}
           <p className="text-center text-xs text-muted-foreground">
             Bằng việc đặt hàng, bạn đồng ý với điều khoản sử dụng của Trang Sách.
           </p>

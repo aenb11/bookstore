@@ -21,7 +21,7 @@ function hash(text: string) {
 }
 
 type BookCoverProps = {
-  book: Pick<Book, "id" | "title" | "author" | "thumbnailUrl">;
+  book: Pick<Book, "id" | "title" | "thumbnailUrl"> & Partial<Pick<Book, "author">>;
   imageUrl?: string;
   /** `xs` drops the text entirely for thumbnail-sized slots. */
   size?: "xs" | "sm" | "md" | "lg";
@@ -38,7 +38,7 @@ export function BookCover({ book, imageUrl, size = "md", className }: BookCoverP
   return (
     <div
       role="img"
-      aria-label={`Bìa sách ${book.title} — ${book.author}`}
+      aria-label={`Bìa sách ${book.title}${book.author ? ` — ${book.author}` : ""}`}
       className={cn(
         "relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-[0_1px_2px_rgb(0_0_0/0.12),0_10px_24px_-14px_rgb(0_0_0/0.4)]",
         (size === "sm" || size === "xs") && "rounded-sm",
@@ -72,16 +72,18 @@ export function BookCover({ book, imageUrl, size = "md", className }: BookCoverP
             >
               {book.title}
             </p>
-            <p
-              className={cn(
-                "tracking-wide uppercase opacity-75",
-                size === "sm" && "hidden",
-                size === "md" && "text-[0.6rem]",
-                size === "lg" && "text-xs",
-              )}
-            >
-              {book.author}
-            </p>
+            {book.author && (
+              <p
+                className={cn(
+                  "tracking-wide uppercase opacity-75",
+                  size === "sm" && "hidden",
+                  size === "md" && "text-[0.6rem]",
+                  size === "lg" && "text-xs",
+                )}
+              >
+                {book.author}
+              </p>
+            )}
           </div>
         </>
       )}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ShoppingBag, Tag, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { BookCover } from "@/components/book/book-cover";
 import { QuantityStepper, useCartLines } from "@/components/shop/cart-sheet";
 import { OrderSummary } from "@/components/shop/order-summary";
@@ -12,9 +13,23 @@ import { cart } from "@/lib/cart-store";
 import { formatVND } from "@/lib/format";
 
 export function CartView() {
-  const { lines, subtotal } = useCartLines();
+  const { lines, subtotal, loading, error } = useCartLines();
+  const hasUnavailableItems = lines.some((line) => !line.isAvailable);
 
   if (lines.length === 0) {
+    if (loading) {
+      return <p className="py-16 text-center text-muted-foreground">Đang tải giỏ hàng...</p>;
+    }
+
+    if (error) {
+      return (
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed py-20 text-center">
+          <p role="alert" className="text-destructive">{error}</p>
+          <Button variant="outline" onClick={() => void cart.refresh()}>Thử lại</Button>
+        </div>
+      );
+    }
+
     return (
       <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed py-20 text-center">
         <ShoppingBag className="size-12 text-muted-foreground/50" />
@@ -31,6 +46,14 @@ export function CartView() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+      {error && (
+        <p role="alert" className="text-sm text-destructive lg:col-span-2">
+          {error}{" "}
+          <button type="button" className="underline" onClick={() => void cart.refresh()}>
+            Thử tải lại
+          </button>
+        </p>
+      )}
       <div className="rounded-xl border bg-card">
         <div className="hidden grid-cols-[1fr_140px_120px_40px] gap-4 border-b px-5 py-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase sm:grid">
           <span>Sản phẩm</span>
@@ -39,7 +62,7 @@ export function CartView() {
           <span className="sr-only">Xóa</span>
         </div>
         <ul className="divide-y">
-          {lines.map(({ book, quantity }) => (
+          {lines.map(({ book, quantity, isAvailable }) => (
             <li
               key={book.id}
               className="grid grid-cols-[1fr_auto] items-center gap-4 px-5 py-4 sm:grid-cols-[1fr_140px_120px_40px]"
@@ -52,12 +75,17 @@ export function CartView() {
                   <Link href={`/books/${book.id}`} className="line-clamp-2 font-heading font-semibold hover:underline">
                     {book.title}
                   </Link>
-                  <p className="text-sm text-muted-foreground">{book.author}</p>
+                  {!isAvailable && <p className="text-sm text-destructive">Sản phẩm hiện không khả dụng</p>}
                   <p className="text-sm">{formatVND(book.price)}</p>
                 </div>
               </div>
               <div className="col-start-1 sm:col-start-auto">
-                <QuantityStepper bookId={book.id} quantity={quantity} max={book.stock} />
+                <QuantityStepper
+                  bookId={book.id}
+                  quantity={quantity}
+                  max={book.stock}
+                  disabled={!isAvailable}
+                />
               </div>
               <p className="row-start-1 text-right font-semibold sm:row-start-auto">{formatVND(book.price * quantity)}</p>
               <Button
@@ -65,7 +93,11 @@ export function CartView() {
                 size="icon"
                 className="justify-self-end"
                 aria-label={`Xóa ${book.title}`}
-                onClick={() => cart.remove(book.id)}
+                onClick={() => {
+                  void cart.remove(book.id).catch((error: unknown) => {
+                    toast.error(error instanceof Error ? error.message : "Unable to remove this item.");
+                  });
+                }}
               >
                 <Trash2 />
               </Button>
@@ -89,9 +121,15 @@ export function CartView() {
             </Button>
           </form>
           <OrderSummary subtotal={subtotal} />
-          <Button asChild size="lg" className="h-11 w-full">
-            <Link href="/checkout">Tiến hành thanh toán</Link>
-          </Button>
+          {hasUnavailableItems ? (
+            <Button size="lg" className="h-11 w-full" disabled>
+              Xóa sản phẩm không khả dụng để thanh toán
+            </Button>
+          ) : (
+            <Button asChild size="lg" className="h-11 w-full">
+              <Link href="/checkout">Tiến hành thanh toán</Link>
+            </Button>
+          )}
           <Button asChild variant="link" className="w-full">
             <Link href="/books">Tiếp tục mua sắm</Link>
           </Button>
