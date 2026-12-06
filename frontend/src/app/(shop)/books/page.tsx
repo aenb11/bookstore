@@ -21,13 +21,20 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { searchBooks } from "@/lib/api/books";
 import { type CatalogParams, queryCatalog } from "@/lib/catalog";
 
 export const metadata: Metadata = { title: "Tất cả sách" };
 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<CatalogParams> }) {
   const params = await searchParams;
-  const { category, total, page, totalPages, items } = queryCatalog(params);
+  const catalog = queryCatalog(params);
+  const searchResults = params.q !== undefined ? await searchBooks(params) : null;
+  const category = catalog.category;
+  const items = searchResults?.items ?? catalog.items;
+  const total = searchResults?.total ?? catalog.total;
+  const page = searchResults?.page ?? catalog.page;
+  const totalPages = searchResults?.totalPages ?? catalog.totalPages;
   const title = params.q ? `Kết quả cho “${params.q}”` : (category?.name ?? "Tất cả sách");
 
   const pageHref = (target: number) => {

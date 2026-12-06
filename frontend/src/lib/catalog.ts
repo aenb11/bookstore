@@ -15,6 +15,7 @@ export const sortOptions = [
 export type CatalogParams = {
   q?: string;
   category?: string;
+  categoryId?: string;
   sort?: string;
   sale?: string;
   min?: string;

@@ -15,7 +15,7 @@ export function SearchForm({ className, defaultValue }: { className?: string; de
         name="q"
         type="search"
         defaultValue={defaultValue}
-        placeholder="Tìm theo tên sách, tác giả…"
+        placeholder="Tìm theo tên sách, tác giả hoặc ISBN…"
         className="h-10 rounded-r-none border-r-0 bg-card"
       />
       <Button type="submit" className="h-10 rounded-l-none px-5" aria-label="Tìm kiếm">
