@@ -29,7 +29,7 @@ export const metadata: Metadata = { title: "Tất cả sách" };
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<CatalogParams> }) {
   const params = await searchParams;
   const catalog = queryCatalog(params);
-  const searchResults = params.q?.trim() ? await searchBooks(params) : null;
+  const searchResults = params.q !== undefined ? await searchBooks(params) : null;
   const category = catalog.category;
   const items = searchResults?.items ?? catalog.items;
   const total = searchResults?.total ?? catalog.total;
