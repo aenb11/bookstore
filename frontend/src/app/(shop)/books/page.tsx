@@ -21,13 +21,25 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { type CatalogParams, queryCatalog } from "@/lib/catalog";
+import { getBookCatalog } from "@/lib/api/books";
+import { getCategories } from "@/lib/api/categories";
+import type { CatalogParams } from "@/lib/catalog";
+import { categories as mockCategories } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Tất cả sách" };
 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<CatalogParams> }) {
   const params = await searchParams;
-  const { category, total, page, totalPages, items } = queryCatalog(params);
+  const categories = await getCategories();
+  const legacyCategory = mockCategories.find((item) => item.slug === params.category);
+  const category =
+    categories.find((item) => String(item.id) === params.category) ??
+    categories.find((item) => item.name === legacyCategory?.name);
+  const result = await getBookCatalog({
+    ...params,
+    category: category ? String(category.id) : undefined,
+  });
+  const { total, page, totalPages, items } = result;
   const title = params.q ? `Kết quả cho “${params.q}”` : (category?.name ?? "Tất cả sách");
 
   const pageHref = (target: number) => {
@@ -68,16 +80,15 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
 
       <header className="mt-4 mb-8 max-w-2xl">
         <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
-        {category && <p className="mt-2 text-muted-foreground">{category.description}</p>}
       </header>
 
       <div className="flex gap-10">
         <Suspense>
-          <CatalogSidebar />
+          <CatalogSidebar categories={categories} selectedCategoryId={category?.id} />
         </Suspense>
         <div className="min-w-0 flex-1 space-y-6">
           <Suspense>
-            <CatalogToolbar total={total} />
+            <CatalogToolbar total={total} categories={categories} selectedCategoryId={category?.id} />
           </Suspense>
 
           {items.length > 0 ? (

@@ -1,5 +1,6 @@
 import "server-only";
 import { bookstoreApiUrl } from "@/lib/api/config";
+import { PAGE_SIZE, type CatalogParams } from "@/lib/catalog";
 import type { StorefrontBook } from "@/lib/types";
 
 type ApiBookSummary = {
@@ -20,7 +21,18 @@ type ApiBookSummary = {
 };
 
 type PagedResult<T> = {
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
   items: T[];
+};
+
+type BookCatalogResult = {
+  page: number;
+  total: number;
+  totalPages: number;
+  items: StorefrontBook[];
 };
 
 export type ApiBookDetail = {
@@ -48,6 +60,60 @@ export type ApiBookDetail = {
   tags: { name: string }[];
 };
 
+export async function getBookCatalog(params: CatalogParams): Promise<BookCatalogResult> {
+  const query = new URLSearchParams({
+    pageNumber: String(parsePositiveInteger(params.page, 1)),
+    pageSize: String(PAGE_SIZE),
+    sortBy: "Rating",
+    sortOrder: "Descending",
+  });
+  const keyword = params.q?.trim();
+  if (keyword) query.set("keyword", keyword);
+
+  const categoryId = parsePositiveInteger(params.category);
+  if (categoryId) query.set("categoryId", String(categoryId));
+
+  const minPrice = parseNonNegativeInteger(params.min);
+  if (minPrice !== undefined && minPrice > 0) query.set("priceFrom", String(minPrice));
+
+  const maxPrice = parseNonNegativeInteger(params.max);
+  if (maxPrice !== undefined) query.set("priceTo", String(maxPrice));
+
+  const rating = Number(params.rating);
+  if (Number.isFinite(rating) && rating > 0) query.set("averageRatingFrom", String(rating));
+  if (params.stock) query.set("isOnStock", "true");
+  if (params.sale) query.set("isDiscounted", "true");
+
+  switch (params.sort) {
+    case "bestselling":
+      query.set("sortBy", "SoldCount");
+      break;
+    case "newest":
+      query.set("sortBy", "PublicationYear");
+      break;
+    case "price-asc":
+      query.set("sortBy", "Price");
+      query.set("sortOrder", "Ascending");
+      break;
+    case "price-desc":
+      query.set("sortBy", "Price");
+      break;
+  }
+
+  const response = await fetch(`${bookstoreApiUrl}/api/v1/books?${query}`, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`Unable to search books: ${response.status} ${response.statusText}`);
+  }
+
+  const result: PagedResult<ApiBookSummary> = await response.json();
+  return {
+    page: result.pageNumber,
+    total: result.totalCount,
+    totalPages: result.totalPages,
+    items: result.items.map(toStorefrontBook),
+  };
+}
+
 export async function getHomepageBooks(): Promise<StorefrontBook[]> {
   const response = await fetch(
     `${bookstoreApiUrl}/api/v1/books?pageNumber=1&pageSize=50&sortBy=SoldCount`,
@@ -58,7 +124,11 @@ export async function getHomepageBooks(): Promise<StorefrontBook[]> {
   }
 
   const result: PagedResult<ApiBookSummary> = await response.json();
-  return result.items.map((book) => ({
+  return result.items.map(toStorefrontBook);
+}
+
+function toStorefrontBook(book: ApiBookSummary): StorefrontBook {
+  return {
     id: String(book.id),
     slug: String(book.id),
     title: book.title,
@@ -74,7 +144,19 @@ export async function getHomepageBooks(): Promise<StorefrontBook[]> {
     stock: book.stockQuantity,
     description: book.description ?? "",
     thumbnailUrl: book.thumbnailUrl || null,
-  }));
+  };
+}
+
+function parsePositiveInteger(value: string | undefined, fallback?: number): number | undefined {
+  if (!value?.trim()) return fallback;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function parseNonNegativeInteger(value: string | undefined): number | undefined {
+  if (!value?.trim()) return undefined;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
 export async function getBookDetail(id: number): Promise<ApiBookDetail | null> {

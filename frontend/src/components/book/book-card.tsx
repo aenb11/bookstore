@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { discountPercent, formatCompact, formatVND } from "@/lib/format";
-import type { Book } from "@/lib/types";
+import type { Book, StorefrontBook } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BookCover } from "./book-cover";
 import { RatingStars } from "./rating-stars";
@@ -48,7 +48,7 @@ export function BookCard({ book, className }: { book: BookCardBook; className?: 
   );
 }
 
-export function BookGrid({ books, className }: { books: Book[]; className?: string }) {
+export function BookGrid({ books, className }: { books: (Book | StorefrontBook)[]; className?: string }) {
   return (
     <div className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6", className)}>
       {books.map((book) => (

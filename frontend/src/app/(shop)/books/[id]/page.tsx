@@ -59,7 +59,7 @@ export default async function BookDetailPage({ params }: Props) {
     name: apiBook.category.name,
     description: "",
   };
-  const categoryHref = category.slug ? `/books?category=${category.slug}` : "/books";
+  const categoryHref = `/books?category=${apiBook.category.id}`;
   const related = books.filter((b) => b.categoryId === book.categoryId && b.id !== book.id).slice(0, 5);
   const details = [
     ["Tác giả", apiBook.authors.map((author) => author.fullName).join(", ") || "Không rõ"],

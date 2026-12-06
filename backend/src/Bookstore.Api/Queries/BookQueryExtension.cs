@@ -13,14 +13,12 @@ public static class BookQueryExtension
     )
         where TSortBy : struct, Enum
     {
-        return q.WhereIf(f.Keyword is not null, x => x.Title.Contains(f.Keyword!))
-            .WhereIf(
-                f.Keyword is not null,
-                x => x.Authors.Any(a => a.FullName.Contains(f.Keyword!))
-            )
-            .WhereIf(
+        return q.WhereIf(
                 !string.IsNullOrWhiteSpace(f.Keyword),
-                x => x.Isbn != null && x.Isbn.Contains(f.Keyword!)
+                x =>
+                    x.Title.Contains(f.Keyword!)
+                    || x.Authors.Any(a => a.FullName.Contains(f.Keyword!))
+                    || (x.Isbn != null && x.Isbn.Contains(f.Keyword!))
             )
             .WhereIf(f.CategoryId.HasValue, x => x.CategoryId == f.CategoryId)
             .WhereIf(f.SerieId.HasValue, x => x.SerieId == f.SerieId)

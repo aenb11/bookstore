@@ -18,8 +18,9 @@ import { type Banner, BannerCarousel } from "@/components/shop/home/banner-carou
 import { FlashSale } from "@/components/shop/home/flash-sale";
 import { Ranking } from "@/components/shop/home/ranking";
 import { getHomepageBooks } from "@/lib/api/books";
+import { getCategories } from "@/lib/api/categories";
 import { categories } from "@/lib/mock-data";
-import type { StorefrontBook } from "@/lib/types";
+import type { StorefrontBook, StorefrontCategory } from "@/lib/types";
 
 const categoryIcons: Record<string, LucideIcon> = {
   c1: BookHeart,
@@ -47,7 +48,7 @@ export default function HomePage() {
 }
 
 async function HomepageBooks() {
-  const books = await getHomepageBooks();
+  const [books, storefrontCategories] = await Promise.all([getHomepageBooks(), getCategories()]);
   const bestsellers = [...books].sort((a, b) => b.soldCount - a.soldCount);
   const onSale = books.filter((book) => book.originalPrice).slice(0, 6);
   const categoryBooks = new Map<string, StorefrontBook[]>();
@@ -64,7 +65,7 @@ async function HomepageBooks() {
         id: group[0].categoryId,
         slug: group[0].categoryId,
         name: group[0].categoryName,
-        description: "",
+        description: categories.find((category) => category.name === group[0].categoryName)?.description ?? "",
       },
       books: [...group].sort((a, b) => b.soldCount - a.soldCount).slice(0, 5),
     }))
@@ -102,12 +103,12 @@ async function HomepageBooks() {
         <nav aria-label="Danh mục sản phẩm" className="hidden rounded-xl bg-card py-2 lg:block">
           <p className="px-4 pt-1 pb-2 text-sm font-bold">Danh mục sản phẩm</p>
           <ul>
-            {categories.map((category) => {
-              const Icon = categoryIcons[category.id];
+            {storefrontCategories.map((category) => {
+              const Icon = getCategoryIcon(category);
               return (
                 <li key={category.id}>
                   <Link
-                    href={`/books?category=${category.slug}`}
+                    href={`/books?category=${category.id}`}
                     className="flex items-center gap-3 px-4 py-1.5 text-sm hover:bg-muted hover:text-primary"
                   >
                     {Icon && <Icon className="size-4 text-muted-foreground" />}
@@ -150,11 +151,11 @@ async function HomepageBooks() {
       {/* Quick categories (mobile & tablet) */}
       <nav aria-label="Danh mục" className="rounded-xl bg-card p-3 lg:hidden">
         <ul className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-          {categories.map((category) => {
-            const Icon = categoryIcons[category.id];
+          {storefrontCategories.map((category) => {
+            const Icon = getCategoryIcon(category);
             return (
               <li key={category.id}>
-                <Link href={`/books?category=${category.slug}`} className="flex flex-col items-center gap-1.5 text-center">
+                <Link href={`/books?category=${category.id}`} className="flex flex-col items-center gap-1.5 text-center">
                   <span className="grid size-11 place-items-center rounded-full bg-secondary text-secondary-foreground">
                     {Icon && <Icon className="size-5" />}
                   </span>
@@ -201,6 +202,11 @@ async function HomepageBooks() {
       </section>
     </div>
   );
+}
+
+function getCategoryIcon(category: StorefrontCategory): LucideIcon | undefined {
+  const mockCategory = categories.find((item) => item.name === category.name);
+  return mockCategory ? categoryIcons[mockCategory.id] : undefined;
 }
 
 function SideBanner({

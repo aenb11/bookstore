@@ -13,7 +13,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Slider } from "@/components/ui/slider";
 import { PRICE_MAX, sortOptions } from "@/lib/catalog";
 import { formatVND } from "@/lib/format";
-import { categories } from "@/lib/mock-data";
+import type { StorefrontCategory } from "@/lib/types";
 
 function useUpdateParams() {
   const router = useRouter();
@@ -32,10 +32,18 @@ function useUpdateParams() {
   };
 }
 
-function FilterPanel() {
+function FilterPanel({
+  categories,
+  selectedCategoryId,
+}: {
+  categories: StorefrontCategory[];
+  selectedCategoryId?: number;
+}) {
   const searchParams = useSearchParams();
   const update = useUpdateParams();
-  const activeCategory = searchParams.get("category") ?? "";
+  const activeCategory = selectedCategoryId
+    ? String(selectedCategoryId)
+    : (searchParams.get("category") ?? "");
   const priceKey = `${searchParams.get("min")}-${searchParams.get("max")}`;
 
   return (
@@ -51,8 +59,8 @@ function FilterPanel() {
           </div>
           {categories.map((category) => (
             <div key={category.id} className="flex items-center gap-2">
-              <RadioGroupItem value={category.slug} id={`cat-${category.slug}`} />
-              <Label htmlFor={`cat-${category.slug}`} className="font-normal">
+              <RadioGroupItem value={String(category.id)} id={`cat-${category.id}`} />
+              <Label htmlFor={`cat-${category.id}`} className="font-normal">
                 {category.name}
               </Label>
             </div>
@@ -147,17 +155,31 @@ function PriceFilter({ initial, onCommit }: { initial: number[]; onCommit: (valu
   );
 }
 
-export function CatalogSidebar() {
+export function CatalogSidebar({
+  categories,
+  selectedCategoryId,
+}: {
+  categories: StorefrontCategory[];
+  selectedCategoryId?: number;
+}) {
   return (
     <aside aria-label="Bộ lọc" className="hidden w-60 shrink-0 lg:block">
       <div className="sticky top-32 rounded-xl bg-card p-4">
-        <FilterPanel />
+        <FilterPanel categories={categories} selectedCategoryId={selectedCategoryId} />
       </div>
     </aside>
   );
 }
 
-export function CatalogToolbar({ total }: { total: number }) {
+export function CatalogToolbar({
+  total,
+  categories,
+  selectedCategoryId,
+}: {
+  total: number;
+  categories: StorefrontCategory[];
+  selectedCategoryId?: number;
+}) {
   const searchParams = useSearchParams();
   const update = useUpdateParams();
   const router = useRouter();
@@ -185,7 +207,7 @@ export function CatalogToolbar({ total }: { total: number }) {
             <SheetTitle className="font-heading text-xl">Bộ lọc</SheetTitle>
           </SheetHeader>
           <div className="overflow-y-auto px-4 pb-6">
-            <FilterPanel />
+            <FilterPanel categories={categories} selectedCategoryId={selectedCategoryId} />
           </div>
         </SheetContent>
       </Sheet>

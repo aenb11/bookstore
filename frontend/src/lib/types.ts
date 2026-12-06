@@ -5,6 +5,11 @@ export type Category = {
   description: string;
 };
 
+export type StorefrontCategory = {
+  id: number;
+  name: string;
+};
+
 export type Review = {
   id: string;
   author: string;
