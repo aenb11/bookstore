@@ -2,6 +2,7 @@ using Bookstore.Api.Common.Enums;
 using Bookstore.Api.Common.Extensions;
 using Bookstore.Api.DTOs.Tags;
 using Bookstore.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bookstore.Api.Queries;
 
@@ -9,7 +10,8 @@ public static class TagQueryExtenstion
 {
     public static IQueryable<Tag> ApplyBaseFilter(this IQueryable<Tag> q, TagFilterParam f)
     {
-        return q.WhereIf(f.Name is not null, t => t.Name.Contains(f.Name!));
+        var namePattern = f.Name.ToLikePattern();
+        return q.WhereIf(f.Name is not null, t => EF.Functions.ILike(t.Name, namePattern!));
     }
 
     public static IQueryable<Tag> ApplyManagementFilter(

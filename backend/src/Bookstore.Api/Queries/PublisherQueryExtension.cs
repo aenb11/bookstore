@@ -2,6 +2,7 @@ using Bookstore.Api.Common.Enums;
 using Bookstore.Api.Common.Extensions;
 using Bookstore.Api.DTOs.Publishers;
 using Bookstore.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bookstore.Api.Queries;
 
@@ -12,7 +13,8 @@ public static class PublisherQueryExtension
         PublisherFilterParam f
     )
     {
-        return q.WhereIf(f.Name is not null, p => p.Name.Contains(f.Name!));
+        var namePattern = f.Name.ToLikePattern();
+        return q.WhereIf(f.Name is not null, p => EF.Functions.ILike(p.Name, namePattern!));
     }
 
     public static IQueryable<Publisher> ApplyManagementFilter(

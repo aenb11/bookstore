@@ -14,24 +14,13 @@ public static class BookQueryExtension
     )
         where TSortBy : struct, Enum
     {
-        var keyword = f.Keyword?.Trim();
-        string? pattern = null;
-
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            var escapedKeyword = keyword
-                .Replace(@"\", @"\\")
-                .Replace("%", @"\%")
-                .Replace("_", @"\_");
-            pattern = $"%{escapedKeyword}%";
-        }
-
+        var keywordPattern = f.Keyword.ToLikePattern();
         return q.WhereIf(
-                pattern is not null,
+                keywordPattern is not null,
                 x =>
-                    EF.Functions.ILike(x.Title, pattern!)
-                    || x.Authors.Any(a => EF.Functions.ILike(a.FullName, pattern!))
-                    || (x.Isbn != null && EF.Functions.ILike(x.Isbn, pattern!))
+                    EF.Functions.ILike(x.Title, keywordPattern!)
+                    || x.Authors.Any(a => EF.Functions.ILike(a.FullName, keywordPattern!))
+                    || (x.Isbn != null && EF.Functions.ILike(x.Isbn, keywordPattern!))
             )
             .WhereIf(f.CategoryId.HasValue, x => x.CategoryId == f.CategoryId)
             .WhereIf(f.SerieId.HasValue, x => x.SerieId == f.SerieId)

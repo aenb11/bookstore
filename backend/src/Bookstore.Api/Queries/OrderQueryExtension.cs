@@ -2,6 +2,7 @@ using Bookstore.Api.Common.Enums;
 using Bookstore.Api.Common.Extensions;
 using Bookstore.Api.DTOs.Orders;
 using Bookstore.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bookstore.Api.Queries;
 
@@ -28,12 +29,18 @@ public static class OrderQueryExtension
         OrderManagementFilterParam f
     )
     {
+        var keywordPattern = f.Keyword.ToLikePattern();
+
         return q.ApplyBaseFilter(f)
             .WhereIf(f.AccountId.HasValue, t => t.AccountId == f.AccountId)
-            .WhereIf(f.Keyword is not null, t => t.Account.Email.Contains(f.Keyword!))
-            .WhereIf(f.Keyword is not null, t => t.RecipientName.Contains(f.Keyword!))
-            .WhereIf(f.Keyword is not null, t => t.RecipientPhone.Contains(f.Keyword!))
-            .WhereIf(f.Keyword is not null, t => t.City.Contains(f.Keyword!));
+            .WhereIf(
+                keywordPattern is not null,
+                t =>
+                    EF.Functions.ILike(t.Account.Email, keywordPattern!)
+                    || EF.Functions.ILike(t.RecipientName, keywordPattern!)
+                    || EF.Functions.ILike(t.RecipientPhone, keywordPattern!)
+                    || EF.Functions.ILike(t.City, keywordPattern!)
+            );
     }
 
     public static IQueryable<Order> ApplyBaseSort(this IQueryable<Order> q, OrderFilterParam f)
