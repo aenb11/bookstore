@@ -14,6 +14,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cart } from "@/lib/cart-store";
+import { addDemoOrder } from "@/lib/demo-orders";
 import { formatVND } from "@/lib/format";
 
 const provinces = ["TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "Bình Dương", "Đồng Nai", "Khánh Hòa"];
@@ -58,6 +59,7 @@ export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: strin
       className="grid gap-8 lg:grid-cols-[1fr_400px]"
       onSubmit={(event) => {
         event.preventDefault();
+        addDemoOrder(lines, subtotal);
         router.push("/checkout/success");
       }}
     >
@@ -153,43 +155,3 @@ export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: strin
                 {!isAvailable && <span className="text-xs text-destructive">Không khả dụng</span>}
                 <span className="text-sm font-medium">{formatVND(book.price * quantity)}</span>
               </li>
-            ))}
-          </ul>
-          <OrderSummary subtotal={subtotal} />
-          <Button type="submit" size="lg" className="h-11 w-full" disabled={hasUnavailableItems}>
-            Đặt hàng
-          </Button>
-          {hasUnavailableItems && (
-            <p role="alert" className="text-sm text-destructive">
-              Xóa sản phẩm không khả dụng trước khi đặt hàng.
-            </p>
-          )}
-          <p className="text-center text-xs text-muted-foreground">
-            Bằng việc đặt hàng, bạn đồng ý với điều khoản sử dụng của Trang Sách.
-          </p>
-        </CardContent>
-      </Card>
-    </form>
-  );
-}
-
-function Field({
-  id,
-  label,
-  className,
-  children,
-}: {
-  id: string;
-  label: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={className}>
-      <Label htmlFor={id} className="mb-2">
-        {label}
-      </Label>
-      {children}
-    </div>
-  );
-}

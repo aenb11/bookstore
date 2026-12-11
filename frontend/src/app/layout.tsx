@@ -1,4 +1,6 @@
+
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { viVN } from "@clerk/localizations";
@@ -21,14 +23,20 @@ export const metadata: Metadata = {
     "Nhà sách trực tuyến với hàng nghìn đầu sách văn học, kinh tế, kỹ năng và thiếu nhi. Giao hàng toàn quốc.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
   return (
-    <html
-      lang="vi"
-      className={`${inter.variable} h-full antialiased`}
-    >
+    <html lang="vi" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <ClerkProvider localization={viVN} appearance={{ theme: shadcn }} signInUrl="/login" signUpUrl="/register">
+        <ClerkProvider
+          localization={viVN}
+          appearance={{ theme: shadcn }}
+          signInUrl="/login"
+          signUpUrl="/register"
+        >
           <TooltipProvider>{children}</TooltipProvider>
           <Toaster position="bottom-right" />
         </ClerkProvider>

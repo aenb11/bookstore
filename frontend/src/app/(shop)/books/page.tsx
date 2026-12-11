@@ -22,21 +22,30 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { searchBooks } from "@/lib/api/books";
-import { type CatalogParams, queryCatalog } from "@/lib/catalog";
+import { getCategories } from "@/lib/api/categories";
+import { type CatalogParams } from "@/lib/catalog";
 
 export const metadata: Metadata = { title: "Tất cả sách" };
 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<CatalogParams> }) {
   const params = await searchParams;
-  const catalog = queryCatalog(params);
-  const searchResults = params.q !== undefined ? await searchBooks(params) : null;
-  const category = catalog.category;
-  const items = searchResults?.items ?? catalog.items;
-  const total = searchResults?.total ?? catalog.total;
-  const page = searchResults?.page ?? catalog.page;
-  const totalPages = searchResults?.totalPages ?? catalog.totalPages;
-  const title = params.q ? `Kết quả cho “${params.q}”` : (category?.name ?? "Tất cả sách");
 
+  const [searchResults, categories] = await Promise.all([
+    searchBooks(params),
+    getCategories(),
+  ]);
+
+  const category = categories.find(
+    (item) => String(item.id) === params.categoryId
+  );
+
+  const items = searchResults.items;
+  const total = searchResults.total;
+  const page = searchResults.page;
+  const totalPages = searchResults.totalPages;
+  const title = params.q
+    ? `Kết quả cho “${params.q}”`
+    : (category?.name ?? "Tất cả sách");
   const pageHref = (target: number) => {
     const query = new URLSearchParams(params as Record<string, string>);
     query.set("page", String(target));
@@ -75,16 +84,16 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
 
       <header className="mt-4 mb-8 max-w-2xl">
         <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
-        {category && <p className="mt-2 text-muted-foreground">{category.description}</p>}
+        {category && <p className="mt-2 text-muted-foreground">Danh mục: {category.name}</p>}
       </header>
 
       <div className="flex gap-10">
         <Suspense>
-          <CatalogSidebar />
+          <CatalogSidebar categories={categories} />
         </Suspense>
         <div className="min-w-0 flex-1 space-y-6">
           <Suspense>
-            <CatalogToolbar total={total} />
+            <CatalogToolbar total={total} categories={categories} />
           </Suspense>
 
           {items.length > 0 ? (

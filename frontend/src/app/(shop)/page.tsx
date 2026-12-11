@@ -18,19 +18,19 @@ import { type Banner, BannerCarousel } from "@/components/shop/home/banner-carou
 import { FlashSale } from "@/components/shop/home/flash-sale";
 import { Ranking } from "@/components/shop/home/ranking";
 import { getHomepageBooks } from "@/lib/api/books";
-import { categories } from "@/lib/mock-data";
+import { getCategories } from "@/lib/api/categories";
 import type { StorefrontBook } from "@/lib/types";
 
-const categoryIcons: Record<string, LucideIcon> = {
-  c1: BookHeart,
-  c2: Globe,
-  c3: TrendingUp,
-  c4: Sprout,
-  c5: Rabbit,
-  c6: Landmark,
-  c7: Atom,
-  c8: Brain,
-};
+const categoryIcons: LucideIcon[] = [
+  BookHeart,
+  Globe,
+  TrendingUp,
+  Sprout,
+  Rabbit,
+  Landmark,
+  Atom,
+  Brain,
+];
 
 export default function HomePage() {
   return (
@@ -47,7 +47,10 @@ export default function HomePage() {
 }
 
 async function HomepageBooks() {
-  const books = await getHomepageBooks();
+  const [books, categories] = await Promise.all([
+    getHomepageBooks(),
+    getCategories(),
+  ]);
   const bestsellers = [...books].sort((a, b) => b.soldCount - a.soldCount);
   const onSale = books.filter((book) => book.originalPrice).slice(0, 6);
   const categoryBooks = new Map<string, StorefrontBook[]>();
@@ -102,20 +105,21 @@ async function HomepageBooks() {
         <nav aria-label="Danh mục sản phẩm" className="hidden rounded-xl bg-card py-2 lg:block">
           <p className="px-4 pt-1 pb-2 text-sm font-bold">Danh mục sản phẩm</p>
           <ul>
-            {categories.map((category) => {
-              const Icon = categoryIcons[category.id];
-              return (
-                <li key={category.id}>
-                  <Link
-                    href={`/books?category=${category.slug}`}
-                    className="flex items-center gap-3 px-4 py-1.5 text-sm hover:bg-muted hover:text-primary"
-                  >
-                    {Icon && <Icon className="size-4 text-muted-foreground" />}
-                    {category.name}
-                  </Link>
-                </li>
-              );
-            })}
+            {categories.map((category, index) => {
+  const Icon = categoryIcons[index % categoryIcons.length];
+
+  return (
+    <li key={category.id}>
+      <Link
+        href={`/books?categoryId=${category.id}`}
+        className="flex items-center gap-3 px-4 py-1.5 text-sm hover:bg-muted hover:text-primary"
+      >
+        {Icon && <Icon className="size-4 text-muted-foreground" />}
+        {category.name}
+      </Link>
+    </li>
+  );
+})}
           </ul>
         </nav>
         {banners.length > 0 ? (
@@ -150,11 +154,11 @@ async function HomepageBooks() {
       {/* Quick categories (mobile & tablet) */}
       <nav aria-label="Danh mục" className="rounded-xl bg-card p-3 lg:hidden">
         <ul className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-          {categories.map((category) => {
-            const Icon = categoryIcons[category.id];
+          {categories.map((category, index) => {
+  const Icon = categoryIcons[index % categoryIcons.length];
             return (
               <li key={category.id}>
-                <Link href={`/books?category=${category.slug}`} className="flex flex-col items-center gap-1.5 text-center">
+                <Link href={`/books?categoryId=${category.id}`} className="flex flex-col items-center gap-1.5 text-center">
                   <span className="grid size-11 place-items-center rounded-full bg-secondary text-secondary-foreground">
                     {Icon && <Icon className="size-5" />}
                   </span>
