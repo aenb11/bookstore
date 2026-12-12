@@ -6,6 +6,8 @@ namespace Bookstore.Data.Seeders;
 
 public static class DevDataSeeder
 {
+    private const int sampleImageCount = 10;
+
     public static async Task SeedAsync(DbContext context, bool _, CancellationToken ct)
     {
         Randomizer.Seed = new Random(2026);
@@ -153,11 +155,15 @@ public static class DevDataSeeder
                     [
                         .. Enumerable
                             .Range(0, imageCount)
-                            .Select(idx => new BookImage
+                            .Select(idx =>
                             {
-                                BookId = 0,
-                                ImageKey = $"seed/book-{i}-{idx + 1}.webp",
-                                SortOrder = idx,
+                                var fileNumber = ((i + idx - 1) % sampleImageCount) + 1;
+                                return new BookImage
+                                {
+                                    BookId = 0,
+                                    ImageKey = $"seed/book-{fileNumber}.webp",
+                                    SortOrder = idx,
+                                };
                             }),
                     ],
 

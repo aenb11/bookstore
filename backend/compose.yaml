@@ -15,7 +15,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d bookstore"]
+      test: ["CMD-SHELL", "pg_isready -U admin -d bookstore_db"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -30,8 +30,6 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=bookstore_db;Username=admin;Password=Abcd!1234
-    volumes:
-      - ./src/Bookstore.Api/uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy

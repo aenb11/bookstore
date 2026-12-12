@@ -6,7 +6,7 @@ public class LocalStorageService(IWebHostEnvironment env) : IStorageService
         Path.GetFullPath(Path.Combine(env.ContentRootPath, "uploads"))
         + Path.DirectorySeparatorChar;
 
-    private const string PublicBaseUrl = "https://localhost:7065/files";
+    private const string PublicBaseUrl = "http://localhost:5187/files";
 
     public async Task<string> SaveAsync(
         Stream content,
