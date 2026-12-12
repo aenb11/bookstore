@@ -13,11 +13,12 @@ RUN dotnet publish "Bookstore.Api.csproj" -c Release -o /app/publish /p:UseAppHo
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
-# USER app
+COPY --from=build /app/publish .
+COPY --chown=1654:1654 ["src/Bookstore.Data/Seeders/Images/Books", "/app/uploads/seed"]
+
 RUN mkdir -p /app/uploads && chown -R 1654:1654 /app/uploads
 USER 1654:1654
 
 EXPOSE 8080
 
-COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "Bookstore.Api.dll"]
