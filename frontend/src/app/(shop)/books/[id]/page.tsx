@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BadgeCheck, RotateCcw, Truck } from "lucide-react";
 import { BookCard } from "@/components/book/book-card";
-import { BookCover } from "@/components/book/book-cover";
+import { BookImageGallery } from "@/components/book/book-image-gallery";
 import { PriceTag } from "@/components/book/price-tag";
 import { PurchasePanel } from "@/components/book/purchase-panel";
 import { RatingStars } from "@/components/book/rating-stars";
@@ -47,7 +47,7 @@ export default async function BookDetailPage({ params }: Props) {
   if (!apiBook) notFound();
 
   const book = toBook(apiBook);
-  const coverImage = [...apiBook.images].sort((a, b) => a.sortOrder - b.sortOrder)[0];
+  const bookImages = [...apiBook.images].sort((a, b) => a.sortOrder - b.sortOrder);
   const mockCategory =
     getCategory(book.categoryId) ??
     books
@@ -94,8 +94,8 @@ export default async function BookDetailPage({ params }: Props) {
       </Breadcrumb>
 
       <div className="mt-4 grid gap-10 rounded-xl bg-card p-4 sm:p-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
-        <div className="rounded-2xl bg-muted/60 px-[18%] py-[12%] md:sticky md:top-32 md:self-start">
-          <BookCover book={book} imageUrl={coverImage?.url} size="lg" />
+        <div className="rounded-2xl bg-muted/60 p-4 md:sticky md:top-32 md:self-start">
+          <BookImageGallery key={apiBook.id} book={book} images={bookImages} />
         </div>
 
         <div className="space-y-6">
