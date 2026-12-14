@@ -24,4 +24,11 @@ public interface IOrderService
         OrderPostDto dto,
         CancellationToken ct = default
     );
+
+    // FIXME: Mock signature generation and verification for payment gateway (Local development/testing purposes only)
+    Task UpdateOrderPaymentStatusAsync(
+        int accountId,
+        OrderCreateResponseDto dto,
+        CancellationToken ct = default
+    );
 }

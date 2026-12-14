@@ -52,6 +52,18 @@ public class OrderController(IOrderService orderService) : ControllerBase
         var accountId = User.GetAccountId();
         var result = await orderService.CreateOrderAsync(accountId, dto, ct);
 
-        return CreatedAtAction(nameof(GetOrderByIdAsync), new { id = result.Id }, result);
+        return StatusCode(StatusCodes.Status201Created, result);
+    }
+
+    // WARN: Mock signature generation and verification for payment gateway (Local development/testing purposes only)
+    [HttpPatch("mock-payment")]
+    public async Task<IActionResult> UpdateOrderPaymentStatusAsync(
+        [FromBody] OrderCreateResponseDto dto,
+        CancellationToken ct
+    )
+    {
+        var accountId = User.GetAccountId();
+        await orderService.UpdateOrderPaymentStatusAsync(accountId, dto, ct);
+        return NoContent();
     }
 }

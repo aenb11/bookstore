@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Bookstore.Api.Common;
 using Bookstore.Api.Common.Pagination;
 using Bookstore.Api.Common.Projections;
@@ -15,9 +17,15 @@ namespace Bookstore.Api.Services.Storefront;
 internal class OrderService(
     AppDbContext ctx,
     IStorageService storageService,
-    OrderOperationsService orderOperationsService
+    OrderOperationsService orderOperationsService,
+    IConfiguration config
 ) : IOrderService
 {
+    // WARN: Mock secret key for signature generation and verification (Local development/testing purposes only)
+    private readonly string MockSecretKey =
+        config["PaymentSettings:MockSecretKey"]
+        ?? throw new InvalidOperationException("MockSecretKey is not configured.");
+
     public async Task<PagedResult<OrderSummaryResponseDto>> GetOrderSummariesAsync(
         int accountId,
         OrderFilterParam f,
@@ -93,6 +101,8 @@ internal class OrderService(
         CancellationToken ct = default
     )
     {
+        // WARN: Mock signature generation and verification for payment gateway (Local development/testing purposes only)
+        var signature = "";
         var items = dto
             .Items.GroupBy(i => i.BookId)
             .Select(g => new { BookId = g.Key, Quantity = g.Sum(i => i.Quantity) })
@@ -200,14 +210,70 @@ internal class OrderService(
             await ctx.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
+            // WARN: Mock signature generation and verification for payment gateway (Local development/testing purposes only)
+            signature = GenerateSignature(order.Id.ToString(), subtotal + shippingFee);
             return order.Id;
         });
 
-        var paymentUrl =
-            dto.PaymentMethod == PaymentMethod.CreditCard
-                ? $"Placeholder link for payment gateway for order {orderId}"
-                : null;
+        // WARN: Mock signature generation and verification for payment gateway (Local development/testing purposes only)
+        return new OrderCreateResponseDto { Id = orderId, PaymentSignature = signature };
+    }
 
-        return new OrderCreateResponseDto { Id = orderId, PaymentUrl = paymentUrl };
+    // WARN: Mock signature generation and verification for payment gateway (Local development/testing purposes only)
+    public async Task UpdateOrderPaymentStatusAsync(
+        int accountId,
+        OrderCreateResponseDto dto,
+        CancellationToken ct = default
+    )
+    {
+        var order =
+            await GetOrderByIdAsync(accountId, dto.Id, ct)
+            ?? throw new BadRequestException($"Order with ID {dto.Id} not found.");
+        if (
+            order.PaymentMethod == PaymentMethod.CashOnDelivery
+            || order.PaymentStatus != PaymentStatus.Pending
+        )
+        {
+            throw new BadRequestException(
+                $"Cannot update payment status for order with ID {dto.Id}."
+            );
+        }
+
+        if (!VerifySignature(dto.Id.ToString(), order.TotalAmount, dto.PaymentSignature))
+        {
+            throw new BadRequestException("Invalid payment signature.");
+        }
+
+        var orderEntity =
+            await ctx.Orders.FirstOrDefaultAsync(
+                o => o.Id == dto.Id && o.AccountId == accountId,
+                ct
+            ) ?? throw new BadRequestException($"Order with ID {dto.Id} not found.");
+
+        orderEntity.PaymentStatus = PaymentStatus.Paid;
+
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    private string GenerateSignature(string orderId, int totalAmount)
+    {
+        var rawData = $"{orderId}|{totalAmount:0}";
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(MockSecretKey));
+        byte[] hashBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(rawData));
+
+        return Convert.ToHexString(hashBytes).ToLower();
+    }
+
+    private bool VerifySignature(string orderId, int totalAmount, string signature)
+    {
+        if (string.IsNullOrWhiteSpace(signature))
+            return false;
+
+        string expectedSignature = GenerateSignature(orderId, totalAmount);
+
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(expectedSignature),
+            Encoding.UTF8.GetBytes(signature.ToLower())
+        );
     }
 }
