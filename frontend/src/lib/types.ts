@@ -56,7 +56,7 @@ export type StorefrontBook = {
   thumbnailUrl: string | null;
 };
 
-export type OrderStatus = "pending" | "shipping" | "completed" | "cancelled";
+export type OrderStatus = "pending" | "confirmed" | "shipping" | "delivered" | "completed" | "cancelled";
 
 export type OrderItem = {
   bookId: string;

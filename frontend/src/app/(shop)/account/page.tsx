@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Heart, LogOut, MapPin, Package, User } from "lucide-react";
+import { LogOut, MapPin, Package, User } from "lucide-react";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { SignOutButton } from "@clerk/nextjs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -11,7 +11,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireUser } from "@/lib/auth/dal";
 import { formatDate, formatVND, initials } from "@/lib/format";
 import { EditProfileButton } from "./edit-profile-button";
-import { customers, getBookById, orderTotal, orders } from "@/lib/mock-data";
+import { getMyAddresses, getMyOrders } from "@/lib/api/account";
+import type { OrderStatus } from "@/lib/types";
+
+function toOrderStatus(status: "Pending" | "Confirmed" | "Shipping" | "Delivered" | "Cancelled"): OrderStatus {
+  const statuses: Record<typeof status, OrderStatus> = {
+    Pending: "pending",
+    Confirmed: "confirmed",
+    Shipping: "shipping",
+    Delivered: "delivered",
+    Cancelled: "cancelled",
+  };
+  return statuses[status];
+}
 
 export const metadata: Metadata = { title: "Tài khoản của tôi" };
 
@@ -25,10 +37,11 @@ export default function AccountPage() {
 
 async function AccountContent() {
   const user = await requireUser("/account");
-  // TODO: replace with the orders API once the backend exposes it. Until then the
-  // order history is mock data for the demo customer.
-  const myOrders = orders.filter((order) => order.customerId === customers[0].id);
-  const totalSpent = myOrders.filter((o) => o.status !== "cancelled").reduce((sum, o) => sum + orderTotal(o), 0);
+  const [myOrders, myAddresses] = await Promise.all([getMyOrders(), getMyAddresses()]);
+  const totalSpent = myOrders
+    .filter((order) => order.status !== "Cancelled")
+    .reduce((sum, order) => sum + order.totalAmount, 0);
+  const defaultAddress = myAddresses.find((address) => address.isDefault) ?? myAddresses[0];
 
   return (
     <div className="container-page grid gap-8 py-10 lg:grid-cols-[260px_1fr]">
@@ -49,8 +62,7 @@ async function AccountContent() {
           {[
             { icon: User, label: "Thông tin cá nhân", href: "#profile" },
             { icon: Package, label: "Đơn hàng của tôi", href: "#orders" },
-            { icon: MapPin, label: "Sổ địa chỉ", href: "#profile" },
-            { icon: Heart, label: "Sách yêu thích", href: "#" },
+            { icon: MapPin, label: "Sổ địa chỉ", href: "#addresses" },
           ].map(({ icon: Icon, label, href }) => (
             <Button key={label} asChild variant="ghost" className="justify-start">
               <a href={href}>
@@ -95,7 +107,12 @@ async function AccountContent() {
                 ["Họ và tên", user.name],
                 ["Email", user.email],
                 ["Số điện thoại", user.phone ?? "Chưa cập nhật"],
-                ["Địa chỉ mặc định", "Chưa cập nhật"],
+                [
+                  "Địa chỉ mặc định",
+                  defaultAddress
+                    ? `${defaultAddress.street}, ${defaultAddress.ward}, ${defaultAddress.district}, ${defaultAddress.city}`
+                    : "Chưa cập nhật",
+                ],
               ].map(([term, value]) => (
                 <div key={term}>
                   <dt className="text-muted-foreground">{term}</dt>
@@ -122,23 +139,70 @@ async function AccountContent() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {myOrders.map((order) => (
-                  <TableRow key={order.id}>
-                    <TableCell className="font-medium">#{order.code}</TableCell>
-                    <TableCell>{formatDate(order.createdAt)}</TableCell>
-                    <TableCell className="hidden max-w-60 truncate md:table-cell">
-                      {order.items.map((item) => getBookById(item.bookId)?.title).join(", ")}
+                {myOrders.length > 0 ? (
+                  myOrders.map((order) => (
+                    <TableRow key={order.id}>
+                      <TableCell className="font-medium">#{order.id}</TableCell>
+                      <TableCell>{formatDate(order.createdAt)}</TableCell>
+                      <TableCell className="hidden max-w-60 truncate md:table-cell">
+                        {order.firstBookTitle}
+                        {order.totalItems > 1 ? ` và ${order.totalItems - 1} sản phẩm khác` : ""}
+                      </TableCell>
+                      <TableCell>
+                        <OrderStatusBadge status={toOrderStatus(order.status)} />
+                      </TableCell>
+                      <TableCell className="text-right font-medium">{formatVND(order.totalAmount)}</TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                      Bạn chưa có đơn hàng nào.
                     </TableCell>
-                    <TableCell>
-                      <OrderStatusBadge status={order.status} />
-                    </TableCell>
-                    <TableCell className="text-right font-medium">{formatVND(orderTotal(order))}</TableCell>
                   </TableRow>
-                ))}
+                )}
               </TableBody>
             </Table>
           </CardContent>
         </Card>
+
+        <Card id="addresses" className="scroll-mt-32">
+          <CardHeader>
+            <CardTitle className="font-heading text-xl">Sổ địa chỉ</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {myAddresses.length > 0 ? (
+              <div className="grid gap-3 md:grid-cols-2">
+                {myAddresses.map((address) => (
+                  <div key={address.id} className="rounded-lg border p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-medium">
+                          {address.recipientName}
+                          {address.isDefault ? (
+                            <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                              Mặc định
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="mt-1 text-sm text-muted-foreground">{address.recipientPhone}</p>
+                      </div>
+                      <MapPin className="size-4 text-muted-foreground" />
+                    </div>
+                    <p className="mt-3 text-sm">
+                      {address.street}, {address.ward}, {address.district}, {address.city}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                Bạn chưa có địa chỉ giao hàng.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
       </div>
     </div>
   );

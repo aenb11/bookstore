@@ -144,7 +144,9 @@ export function shippingFeeFor(subtotal: number) {
 
 export const orderStatusLabel: Record<OrderStatus, string> = {
   pending: "Chờ xử lý",
+  confirmed: "Đã xác nhận",
   shipping: "Đang giao",
+  delivered: "Đã giao",
   completed: "Hoàn thành",
   cancelled: "Đã hủy",
 };

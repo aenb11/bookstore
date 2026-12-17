@@ -74,6 +74,32 @@ app.MapControllers();
 
 var uploadsPath = Path.Combine(builder.Environment.ContentRootPath, "uploads");
 Directory.CreateDirectory(uploadsPath);
+
+if (app.Environment.IsDevelopment())
+{
+    var seedImagesPath = Path.GetFullPath(
+        Path.Combine(
+            builder.Environment.ContentRootPath,
+            "..",
+            "Bookstore.Data",
+            "Seeders",
+            "Images",
+            "Books"
+        )
+    );
+    var destinationPath = Path.Combine(uploadsPath, "seed");
+
+    if (Directory.Exists(seedImagesPath))
+    {
+        Directory.CreateDirectory(destinationPath);
+        foreach (var sourceFile in Directory.EnumerateFiles(seedImagesPath))
+        {
+            var destinationFile = Path.Combine(destinationPath, Path.GetFileName(sourceFile));
+            File.Copy(sourceFile, destinationFile, overwrite: true);
+        }
+    }
+}
+
 app.UseStaticFiles(
     new StaticFileOptions
     {
