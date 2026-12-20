@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, Landmark, Wallet } from "lucide-react";
+import { Banknote, CreditCard } from "lucide-react";
+import { toast } from "sonner";
 import { BookCover } from "@/components/book/book-cover";
 import { useCartLines } from "@/components/shop/cart-sheet";
 import { OrderSummary } from "@/components/shop/order-summary";
@@ -14,20 +16,23 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cart } from "@/lib/cart-store";
-import { addDemoOrder } from "@/lib/demo-orders";
+import { placeOrder, type PaymentMethod } from "@/lib/api/order-actions";
 import { formatVND } from "@/lib/format";
+import { savePaymentSignature } from "@/lib/payment-signatures";
 
 const provinces = ["TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "Bình Dương", "Đồng Nai", "Khánh Hòa"];
 
-const paymentMethods = [
-  { value: "cod", icon: Banknote, label: "Thanh toán khi nhận hàng (COD)", hint: "Trả tiền mặt cho nhân viên giao hàng" },
-  { value: "bank", icon: Landmark, label: "Chuyển khoản ngân hàng", hint: "Quét mã VietQR sau khi đặt hàng" },
-  { value: "ewallet", icon: Wallet, label: "Ví điện tử", hint: "MoMo, ZaloPay, VNPay" },
+const paymentMethods: { value: PaymentMethod; icon: typeof Banknote; label: string; hint: string }[] = [
+  { value: "CashOnDelivery", icon: Banknote, label: "Thanh toán khi nhận hàng (COD)", hint: "Trả tiền mặt cho nhân viên giao hàng" },
+  { value: "CreditCard", icon: CreditCard, label: "Thanh toán online (thử nghiệm)", hint: "Chuyển sang cổng thanh toán giả lập sau khi đặt hàng" },
 ];
+
+const field = (data: FormData, name: string) => String(data.get(name) ?? "");
 
 export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: string; defaultEmail: string }) {
   const { lines, subtotal, loading, error } = useCartLines();
   const router = useRouter();
+  const [placing, startPlacing] = useTransition();
   const hasUnavailableItems = lines.some((line) => !line.isAvailable);
 
   if (lines.length === 0) {
@@ -59,8 +64,30 @@ export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: strin
       className="grid gap-8 lg:grid-cols-[1fr_400px]"
       onSubmit={(event) => {
         event.preventDefault();
-        addDemoOrder(lines, subtotal);
-        router.push("/checkout/success");
+        const data = new FormData(event.currentTarget);
+        startPlacing(async () => {
+          const result = await placeOrder({
+            recipientName: field(data, "name"),
+            recipientPhone: field(data, "phone"),
+            street: field(data, "address"),
+            ward: field(data, "ward"),
+            district: field(data, "district"),
+            city: field(data, "province"),
+            paymentMethod: field(data, "payment") as PaymentMethod,
+            items: lines.map((line) => ({ bookId: line.bookId, quantity: line.quantity })),
+          });
+          if (!result.ok) {
+            toast.error(result.error);
+            return;
+          }
+          if (result.paymentSignature) {
+            savePaymentSignature(result.orderId, result.paymentSignature);
+            void cart.refresh();
+            router.push(`/checkout/pay/${result.orderId}`);
+            return;
+          }
+          router.push(`/checkout/success?order=${result.orderId}`);
+        });
       }}
     >
       <div className="space-y-6">
@@ -74,7 +101,16 @@ export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: strin
               <Input id="name" name="name" autoComplete="name" required defaultValue={defaultName} />
             </Field>
             <Field id="phone" label="Số điện thoại">
-              <Input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder="09xx xxx xxx" />
+              <Input
+                id="phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                required
+                pattern="\s*(\d\s*){10}"
+                title="Số điện thoại gồm 10 chữ số"
+                placeholder="09xx xxx xxx"
+              />
             </Field>
             <Field id="email" label="Email" className="sm:col-span-2">
               <Input
@@ -100,6 +136,9 @@ export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: strin
                 </SelectContent>
               </Select>
             </Field>
+            <Field id="district" label="Quận / Huyện">
+              <Input id="district" name="district" required placeholder="TP. Thủ Đức" />
+            </Field>
             <Field id="ward" label="Phường / Xã">
               <Input id="ward" name="ward" required placeholder="Phường Linh Trung" />
             </Field>
@@ -117,7 +156,7 @@ export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: strin
             <CardTitle className="font-heading text-xl">2. Phương thức thanh toán</CardTitle>
           </CardHeader>
           <CardContent>
-            <RadioGroup name="payment" defaultValue="cod" className="gap-3">
+            <RadioGroup name="payment" defaultValue="CashOnDelivery" className="gap-3">
               {paymentMethods.map(({ value, icon: Icon, label, hint }) => (
                 <Label
                   key={value}
@@ -155,3 +194,43 @@ export function CheckoutForm({ defaultName, defaultEmail }: { defaultName: strin
                 {!isAvailable && <span className="text-xs text-destructive">Không khả dụng</span>}
                 <span className="text-sm font-medium">{formatVND(book.price * quantity)}</span>
               </li>
+            ))}
+          </ul>
+          <OrderSummary subtotal={subtotal} />
+          <Button type="submit" size="lg" className="h-11 w-full" disabled={hasUnavailableItems || placing}>
+            {placing ? "Đang đặt hàng..." : "Đặt hàng"}
+          </Button>
+          {hasUnavailableItems && (
+            <p role="alert" className="text-sm text-destructive">
+              Xóa sản phẩm không khả dụng trước khi đặt hàng.
+            </p>
+          )}
+          <p className="text-center text-xs text-muted-foreground">
+            Bằng việc đặt hàng, bạn đồng ý với điều khoản sử dụng của Trang Sách.
+          </p>
+        </CardContent>
+      </Card>
+    </form>
+  );
+}
+
+function Field({
+  id,
+  label,
+  className,
+  children,
+}: {
+  id: string;
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <Label htmlFor={id} className="mb-2">
+        {label}
+      </Label>
+      {children}
+    </div>
+  );
+}
