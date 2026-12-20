@@ -12,18 +12,9 @@ import { requireUser } from "@/lib/auth/dal";
 import { formatDate, formatVND, initials } from "@/lib/format";
 import { EditProfileButton } from "./edit-profile-button";
 import { getMyAddresses, getMyOrders } from "@/lib/api/account";
-import type { OrderStatus } from "@/lib/types";
-
-function toOrderStatus(status: "Pending" | "Confirmed" | "Shipping" | "Delivered" | "Cancelled"): OrderStatus {
-  const statuses: Record<typeof status, OrderStatus> = {
-    Pending: "pending",
-    Confirmed: "confirmed",
-    Shipping: "shipping",
-    Delivered: "delivered",
-    Cancelled: "cancelled",
-  };
-  return statuses[status];
-}
+import { awaitsOnlinePayment, paymentMethodShortLabel, paymentStatusText, toOrderStatus } from "@/lib/order-labels";
+import { PayNowLink } from "./pay-now-link";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Tài khoản của tôi" };
 
@@ -135,6 +126,7 @@ async function AccountContent() {
                   <TableHead>Ngày đặt</TableHead>
                   <TableHead className="hidden md:table-cell">Sản phẩm</TableHead>
                   <TableHead>Trạng thái</TableHead>
+                  <TableHead className="hidden sm:table-cell">Thanh toán</TableHead>
                   <TableHead className="text-right">Tổng tiền</TableHead>
                 </TableRow>
               </TableHeader>
@@ -142,7 +134,11 @@ async function AccountContent() {
                 {myOrders.length > 0 ? (
                   myOrders.map((order) => (
                     <TableRow key={order.id}>
-                      <TableCell className="font-medium">#{order.id}</TableCell>
+                      <TableCell className="font-medium">
+                        <Link href={`/account/orders/${order.id}`} className="underline-offset-4 hover:underline">
+                          #{order.id}
+                        </Link>
+                      </TableCell>
                       <TableCell>{formatDate(order.createdAt)}</TableCell>
                       <TableCell className="hidden max-w-60 truncate md:table-cell">
                         {order.firstBookTitle}
@@ -151,12 +147,29 @@ async function AccountContent() {
                       <TableCell>
                         <OrderStatusBadge status={toOrderStatus(order.status)} />
                       </TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <span className="text-muted-foreground">{paymentMethodShortLabel[order.paymentMethod]}</span>
+                        {awaitsOnlinePayment(order) ? (
+                          <>
+                            <span className="text-muted-foreground"> · </span>
+                            <span className="text-amber-700">chưa thanh toán</span>
+                            <PayNowLink orderId={order.id} />
+                          </>
+                        ) : order.paymentStatus !== "Pending" ? (
+                          <>
+                            <span className="text-muted-foreground"> · </span>
+                            <span className={order.paymentStatus === "Paid" ? "text-emerald-700" : "text-muted-foreground"}>
+                              {paymentStatusText(order).toLowerCase()}
+                            </span>
+                          </>
+                        ) : null}
+                      </TableCell>
                       <TableCell className="text-right font-medium">{formatVND(order.totalAmount)}</TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                       Bạn chưa có đơn hàng nào.
                     </TableCell>
                   </TableRow>
