@@ -40,3 +40,6 @@ export function paymentStatusText(order: Pick<OrderDetail, "paymentMethod" | "pa
     ? "Thu khi giao hàng"
     : paymentStatusLabel[order.paymentStatus];
 }
+
+export const ORDER_TABS = ["all", "Pending", "Confirmed", "Shipping", "Delivered", "Cancelled"] as const;
+export type OrderTab = (typeof ORDER_TABS)[number];
