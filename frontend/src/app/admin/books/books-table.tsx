@@ -75,7 +75,6 @@ export function BooksTable() {
             <TableHead className="pl-4">Sách</TableHead>
             <TableHead className="hidden md:table-cell">Danh mục</TableHead>
             <TableHead className="text-right">Giá bán</TableHead>
-            <TableHead className="hidden text-right sm:table-cell">Đã bán</TableHead>
             <TableHead>Tồn kho</TableHead>
             <TableHead className="w-12 pr-4">
               <span className="sr-only">Thao tác</span>
@@ -98,9 +97,6 @@ export function BooksTable() {
               </TableCell>
               <TableCell className="hidden md:table-cell">{getCategory(book.categoryId)?.name}</TableCell>
               <TableCell className="text-right">{formatVND(book.price)}</TableCell>
-              <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                {book.soldCount.toLocaleString("vi-VN")}
-              </TableCell>
               <TableCell>
                 <StockBadge stock={book.stock} />
               </TableCell>

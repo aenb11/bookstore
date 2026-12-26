@@ -117,7 +117,6 @@ export default async function BookDetailPage({ params }: Props) {
                 <strong>{book.rating.toFixed(1)}</strong>{" "}
                 <span className="text-muted-foreground">({book.reviewCount.toLocaleString("vi-VN")} đánh giá)</span>
               </span>
-              <span className="text-muted-foreground">Đã bán {book.soldCount.toLocaleString("vi-VN")}</span>
             </div>
           </div>
 

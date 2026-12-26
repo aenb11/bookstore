@@ -76,7 +76,6 @@ export function FlashSale({ books }: { books: StorefrontBook[] }) {
                   <p className="font-bold text-primary">{formatVND(book.price)}</p>
                   <p className="text-xs text-muted-foreground line-through">{formatVND(book.originalPrice!)}</p>
                 </div>
-                <p className="text-xs text-muted-foreground">Đã bán {book.soldCount.toLocaleString("vi-VN")}</p>
               </Link>
             </li>
           );

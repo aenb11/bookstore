@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { BookCover } from "@/components/book/book-cover";
 import { RatingStars } from "@/components/book/rating-stars";
-import { formatCompact, formatVND } from "@/lib/format";
+import { formatVND } from "@/lib/format";
 import type { Category, StorefrontBook } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -70,7 +70,6 @@ export function Ranking({ groups }: { groups: { category: Category; books: Store
                   <p className="truncate text-sm font-medium">{book.title}</p>
                   <p className="truncate text-xs text-muted-foreground">{book.author}</p>
                 </div>
-                <span className="text-xs text-muted-foreground">{formatCompact(book.soldCount)} đã bán</span>
               </Link>
             </li>
           ))}

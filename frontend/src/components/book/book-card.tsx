@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { discountPercent, formatCompact, formatVND } from "@/lib/format";
+import { discountPercent, formatVND } from "@/lib/format";
 import type { Book } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BookCover } from "./book-cover";
@@ -7,7 +7,7 @@ import { RatingStars } from "./rating-stars";
 
 type BookCardBook = Pick<
   Book,
-  "id" | "slug" | "title" | "author" | "price" | "originalPrice" | "rating" | "soldCount" | "thumbnailUrl"
+  "id" | "slug" | "title" | "author" | "price" | "originalPrice" | "rating" | "thumbnailUrl"
 >;
 
 /** Compact marketplace-style product tile (Fahasa/Tiki density). */
@@ -41,7 +41,6 @@ export function BookCard({ book, className }: { book: BookCardBook; className?: 
         )}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <RatingStars rating={book.rating} />
-          <span>Đã bán {formatCompact(book.soldCount)}</span>
         </div>
       </div>
     </Link>
